@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BuildMetrics, Finding, Part } from "./types";
-import { GPU_THICKNESS_WARNING_MM, gpuFitSummaryFor, gpuPurchaseEvidenceFor, pciePowerMatchFor } from "./gpu-fit";
+import { GPU_THICKNESS_WARNING_MM, gpuFitSummaryFor, gpuPurchaseEvidenceFor, millimeterDifference, pciePowerMatchFor } from "./gpu-fit";
 
 const gpu: Part = {
   id: "gpu-1",
@@ -57,6 +57,18 @@ function finding(ruleId: string, severity: Finding["severity"]): Finding {
 }
 
 describe("GPU fit evidence", () => {
+  it("rounds millimeter differences to 0.1mm instead of exposing float noise", () => {
+    expect(millimeterDifference(430, 331.9)).toBe(98.1);
+    expect(millimeterDifference(200, 140)).toBe(60);
+    expect(millimeterDifference(331.9, 430)).toBe(-98.1);
+    expect(Object.is(millimeterDifference(0.3, 0.3), -0)).toBe(false);
+  });
+
+  it("reports the cable side clearance without float noise", () => {
+    const summary = gpuFitSummaryFor({}, { ...gpu, specs: { ...gpu.specs, gpuCableBendClearanceMm: 35.1 } }, { ...computerCase, specs: { ...computerCase.specs, caseSidePanelClearanceMm: 40.3 } }, psu);
+    expect(summary.physical.cableClearanceMm).toBe(5.2);
+  });
+
   it("selects the first fully confirmed PCIe power path", () => {
     const match = pciePowerMatchFor(gpu.specs.pciePowerOptions!, { "12v2x6": 1, pcie_8pin_6plus2: 2 });
 

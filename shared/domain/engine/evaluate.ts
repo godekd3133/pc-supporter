@@ -8,7 +8,7 @@ import { isQuoteSelectable, isQuoteBrandAllowed, isListingAllowed, cpuHasIntegra
 import { recommendationTrustFor, compareRecommendationTrust } from "../recommendation-trust";
 import { caseFanHeaderCapacityFor, buildCoolerTypeFor } from "../../build-connectivity";
 import { radiatorClearanceFindings } from "../radiator-clearance";
-import { pciePowerMatchFor, gpuFitSummaryFor } from "../../gpu-fit";
+import { pciePowerMatchFor, gpuFitSummaryFor, millimeterDifference } from "../../gpu-fit";
 import { buildBenchmarkSnapshotFor } from "../../build-benchmark-snapshot";
 import { rankedUpgradeRecommendations, buildUpgradeBundlesWithSummary } from "./upgrades";
 import { cpuGpuBalanceFor } from "../../cpu-gaming-policy";
@@ -467,13 +467,13 @@ function buildMetrics(
     ? coolerCapacityW - cpuPowerW
     : undefined;
   const gpuClearanceMm = gpu?.specs.lengthMm !== undefined && computerCase?.specs.maxGpuLengthMm !== undefined
-    ? computerCase.specs.maxGpuLengthMm - gpu.specs.lengthMm
+    ? millimeterDifference(computerCase.specs.maxGpuLengthMm, gpu.specs.lengthMm)
     : undefined;
   const coolerClearanceMm = cooler?.specs.maxCoolerHeightMm !== undefined && computerCase?.specs.maxCoolerHeightMm !== undefined
-    ? computerCase.specs.maxCoolerHeightMm - cooler.specs.maxCoolerHeightMm
+    ? millimeterDifference(computerCase.specs.maxCoolerHeightMm, cooler.specs.maxCoolerHeightMm)
     : undefined;
   const psuClearanceMm = psu?.specs.psuDepthMm !== undefined && computerCase?.specs.maxPsuLengthMm !== undefined
-    ? computerCase.specs.maxPsuLengthMm - psu.specs.psuDepthMm
+    ? millimeterDifference(computerCase.specs.maxPsuLengthMm, psu.specs.psuDepthMm)
     : undefined;
   return {
     totalMemoryGb,

@@ -2,6 +2,11 @@ import type { BuildMetrics, Finding, Part, PhysicalEvidenceSource, PciePowerConn
 import { classifyDataFreshness } from "./data-freshness";
 import { physicalSourceCheckNeedsReview } from "./physical-source-check";
 
+/** 두 치수(mm)의 차이. 사양 값이 0.1mm 단위라 부동소수점 오차(430 - 331.9 = 98.10000000000002)를 0.1mm로 정리한다. */
+export function millimeterDifference(minuend: number, subtrahend: number) {
+  return Math.round((minuend - subtrahend) * 10) / 10 + 0;
+}
+
 export type GpuFitStatus = "compatible" | "incompatible" | "needs_review" | "not_applicable";
 
 export interface GpuDimensionFit {
@@ -269,7 +274,7 @@ export function gpuFitSummaryFor(
         caseSidePanelClearanceMm,
         evidenceSources: physicalEvidenceSources,
         cableClearanceMm: gpuCableBendClearanceMm !== undefined && caseSidePanelClearanceMm !== undefined
-          ? caseSidePanelClearanceMm - gpuCableBendClearanceMm
+          ? millimeterDifference(caseSidePanelClearanceMm, gpuCableBendClearanceMm)
           : undefined
       };
 

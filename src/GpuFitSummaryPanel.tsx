@@ -1,6 +1,6 @@
 import { FiBox, FiCheckCircle, FiLayers, FiMonitor, FiZap } from "react-icons/fi";
 import type { IconType } from "react-icons";
-import { gpuPurchaseEvidenceFor, type GpuFitStatus, type GpuFitSummary, type PciePowerOptionFit } from "../shared/gpu-fit";
+import { gpuPurchaseEvidenceFor, millimeterDifference, type GpuFitStatus, type GpuFitSummary, type PciePowerOptionFit } from "../shared/gpu-fit";
 import type { Part, PhysicalEvidenceSource, PciePowerConnectorKind, PciePowerRequirement } from "../shared/types";
 import { gwa } from "../shared/josa";
 
@@ -85,7 +85,7 @@ function powerDetail(fit: GpuFitSummary["power"]) {
 function physicalDetail(fit: GpuFitSummary["physical"]) {
   const slot = fit.gpuSlotOccupancy === undefined ? undefined : `GPU 물리 슬롯 ${fit.gpuSlotOccupancy}`;
   if (fit.gpuCableBendClearanceMm === undefined || fit.caseSidePanelClearanceMm === undefined) return [slot, "케이블 측면 여유 정보 없음"].filter(Boolean).join(" / ") || "물리 치수 정보 없음";
-  const clearance = fit.cableClearanceMm ?? fit.caseSidePanelClearanceMm - fit.gpuCableBendClearanceMm;
+  const clearance = fit.cableClearanceMm ?? millimeterDifference(fit.caseSidePanelClearanceMm, fit.gpuCableBendClearanceMm);
   return `${slot ? `${slot} / ` : ""}케이블 요구 ${fit.gpuCableBendClearanceMm}mm / 케이스 ${fit.caseSidePanelClearanceMm}mm / ${clearance >= 0 ? `${clearance}mm 여유` : `${Math.abs(clearance)}mm 부족`}`;
 }
 
