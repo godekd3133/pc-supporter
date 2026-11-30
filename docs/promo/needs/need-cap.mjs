@@ -1,0 +1,61 @@
+import { chromium } from 'playwright';
+import { writeFile } from 'node:fs/promises';
+const B='http://127.0.0.1:5173', A='promo2/assets/';
+const b = await chromium.launch(); const ctx = await b.newContext({viewport:{width:1280,height:900}, deviceScaleFactor:2});
+await ctx.addInitScript(() => { Document.prototype.startViewTransition = undefined; });
+const p = await ctx.newPage();
+const out = {};
+const clean = () => p.addStyleTag({ content: '.topbar,.ai-chat-launcher{display:none!important} *{animation:none!important;transition:none!important}' });
+const sect = (text) => p.getByText(text, { exact: true }).first().locator('xpath=ancestor::*[self::section or contains(@class,"panel") or contains(@class,"card")][1]');
+const shot = async (loc, name) => { try { await loc.scrollIntoViewIfNeeded(); await p.waitForTimeout(500); await loc.screenshot({ path: A + name + '.png' }); const bb = await loc.boundingBox(); console.log(name, Math.round(bb.width), Math.round(bb.height)); } catch (e) { console.log('FAIL', name, e.message.split('\n')[0]); } };
+await p.goto(B+'/start'); await p.waitForTimeout(800);
+await p.click('input[name="onboarding-intent"][value="new"]', { force: true });
+await p.waitForFunction(() => document.querySelector('.onboarding-page')?.dataset.onboardingStep === 'usecase');
+await p.click('input[name="onboarding-usecase"][value="gaming"]', { force: true });
+await p.waitForFunction(() => document.querySelector('.onboarding-page')?.dataset.onboardingStep === 'gameTypes');
+await p.waitForTimeout(800);
+await p.locator('.onboarding-page button', { hasText: '모던 워페어' }).first().click(); await p.waitForTimeout(400);
+await shot(p.locator('.onboarding-page button', { hasText: '모던 워페어' }).first().locator('xpath=..'), 'gametypes');
+await p.locator('.onboarding-cta', { hasText: '다음' }).click();
+await p.waitForFunction(() => document.querySelectorAll('.onboarding-tier-button').length === 3);
+for (const r of ['FHD', 'QHD', '4K']) { await p.locator('.onboarding-page label').filter({ hasText: new RegExp(`^${r}$`) }).first().click(); await p.waitForTimeout(700); out['tiers_' + r] = await p.locator('.onboarding-tier-button').allInnerTexts(); }
+await p.locator('.onboarding-page label').filter({ hasText: /^QHD$/ }).first().click(); await p.waitForTimeout(700);
+await p.locator('.onboarding-tier-button', { hasText: '가성비' }).click();
+await p.waitForURL('**/build');
+await p.waitForFunction(() => document.querySelectorAll('.build-workspace-parts .component-card.selected').length >= 6, null, { timeout: 30000 });
+await p.waitForTimeout(1500);
+// 업그레이드 버튼이 있는 GPU 행
+await clean();
+const gpuRow = p.locator('.build-workspace-parts .component-card.selected').filter({ hasText: '그래픽카드' }).first();
+await shot(gpuRow, 'gpu-row');
+const finish = async (tag) => {
+  await p.getByRole('button', { name: /견적 완성하기/ }).click();
+  await p.waitForFunction(() => (document.body.innerText || '').includes('호환') && !(document.body.innerText||'').includes('불러오'), null, { timeout: 60000 });
+  await p.waitForTimeout(2000);
+  await p.getByText('세부 정보', { exact: true }).first().click(); await p.waitForTimeout(2500);
+  await clean();
+  await shot(sect('견적 가격 변화'), tag + '-price-trend');
+  await shot(sect('전력/냉각 여유'), tag + '-power');
+  await shot(sect('GPU 장착 정보'), tag + '-gpu-fit');
+  await shot(sect('다음에 해볼 것'), tag + '-next');
+  const t = await p.locator('.result-page').innerText();
+  const i = t.indexOf('전력/냉각 여유'); out[tag + '_power'] = t.slice(i, i + 300);
+  const j = t.indexOf('PSU 전력 여유'); out[tag + '_psu'] = t.slice(j, j + 120);
+  const k = t.indexOf('견적 가격 변화'); out[tag + '_trend'] = t.slice(k, k + 400);
+};
+await finish('base');
+// 업그레이드 견적
+await p.getByRole('button', { name: /견적 수정/ }).first().click(); await p.waitForTimeout(2500);
+await p.getByText(/한 등급 위/).first().click(); await p.waitForTimeout(2500);
+await finish('up');
+// 가격 추적
+await p.goto(B + '/watchlist'); await p.waitForTimeout(2500); await clean();
+await p.getByRole('button', { name: '그래픽카드' }).first().click().catch(() => {}); await p.waitForTimeout(2000);
+await p.locator('input[type=search], input[placeholder*="검색"]').first().fill('RTX 5070').catch(() => {}); await p.waitForTimeout(2000);
+await p.screenshot({ path: A + 'watch-page.png', fullPage: false });
+const addBtn = p.getByRole('button', { name: '추적 추가' }).first();
+await addBtn.click().catch((e) => console.log('add fail', e.message)); await p.waitForTimeout(2500);
+await p.screenshot({ path: A + 'watch-added.png', fullPage: true });
+out.watch = (await p.locator('body').innerText()).slice(0, 2500);
+await writeFile('promo2/data.json', JSON.stringify(out, null, 1));
+await b.close();

@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<link rel="stylesheet" href="/fonts/pretendard/pretendardvariable-dynamic-subset.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#f4f6f9;font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif;color:#191f28;-webkit-font-smoothing:antialiased}
+.abs{position:absolute;left:0;top:0;will-change:transform,opacity}
+#world{position:absolute;inset:0;transform-origin:50% 50%}
+#bg{position:absolute;inset:0;background:linear-gradient(180deg,#fbfcfe 0%,#f1f4f9 60%,#e9effa 100%)}
+.blob{position:absolute;border-radius:50%;filter:blur(150px)}
+#grid{position:absolute;inset:-200px;background-image:linear-gradient(rgba(25,40,70,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(25,40,70,.04) 1px,transparent 1px);background-size:80px 80px}
+.grad{background:linear-gradient(90deg,#1b64da,#3182f6 45%,#7b5cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.blue{color:#3182f6}
+/* hook */
+.tab{display:flex;align-items:center;gap:12px;background:#fff;border-radius:16px;padding:14px 20px;font-size:24px;font-weight:700;color:#333d4b;white-space:nowrap;box-shadow:0 14px 40px rgba(40,60,110,.14),0 0 0 1px rgba(25,31,40,.06)}
+.tab i{width:14px;height:14px;border-radius:4px;display:block}
+.tab b{color:#b0b8c1;font-weight:500;margin-left:6px}
+.big{font-weight:900;letter-spacing:-.05em;white-space:nowrap;line-height:1.1}
+/* phone */
+#phone{width:418px;height:916px;border-radius:64px;background:#0f1218;padding:14px;box-shadow:0 60px 140px rgba(30,50,100,.28),0 0 0 2px #2a2f38 inset,0 0 0 1px rgba(0,0,0,.2)}
+#screen{position:relative;width:390px;height:888px;border-radius:50px;overflow:hidden;background:#fff}
+#status{position:absolute;left:0;top:0;width:390px;height:44px;background:#f9fafb;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 34px;font-size:16px;font-weight:700}
+#island{position:absolute;left:50%;top:10px;width:116px;height:32px;margin-left:-58px;border-radius:20px;background:#000;z-index:21}
+.scr{position:absolute;left:0;top:44px;width:390px;height:844px;overflow:hidden;background:#fff}
+.scr img{display:block;width:390px}
+.dim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+.band{position:absolute;left:0;width:390px;background-size:390px auto;background-repeat:no-repeat}
+.tap{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:rgba(25,31,40,.22);z-index:30}
+.tapring{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:4px solid rgba(49,130,246,.9);z-index:30}
+#loader{position:absolute;left:0;top:44px;width:390px;height:844px;z-index:25;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.86)}
+#spin{width:84px;height:84px;border-radius:50%;border:8px solid #e5e8eb;border-top-color:#3182f6}
+#okc{position:absolute;width:110px;height:110px;border-radius:50%;background:#3182f6;display:flex;align-items:center;justify-content:center;box-shadow:0 16px 40px rgba(49,130,246,.45)}
+/* left copy */
+.eyebrow{font-size:30px;font-weight:800;color:#3182f6;letter-spacing:-.01em}
+.sub{font-size:34px;font-weight:600;color:#4e5968;letter-spacing:-.02em;white-space:nowrap}
+.ans{display:inline-flex;align-items:center;gap:14px;background:#fff;border-radius:22px;padding:18px 28px;font-size:40px;font-weight:800;letter-spacing:-.03em;box-shadow:0 16px 40px rgba(40,60,110,.12),0 0 0 1px rgba(25,31,40,.05);white-space:nowrap}
+.ans small{font-size:22px;font-weight:800;color:#fff;background:#3182f6;border-radius:10px;padding:4px 10px}
+.num{font-variant-numeric:tabular-nums}
+.callout{display:flex;align-items:center;gap:20px;background:#fff;border-radius:26px;padding:24px 30px;box-shadow:0 24px 60px rgba(40,60,110,.16),0 0 0 1px rgba(25,31,40,.05);white-space:nowrap}
+.callout .ic{width:64px;height:64px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:34px}
+.callout .t1{font-size:24px;color:#6b7684;font-weight:700}
+.callout .t2{font-size:40px;font-weight:900;letter-spacing:-.035em}
+.conf{position:absolute;left:0;top:0;width:14px;height:22px;border-radius:3px}
+.cta{display:inline-flex;align-items:center;gap:14px;background:#3182f6;color:#fff;border-radius:22px;padding:26px 40px;font-size:38px;font-weight:800;box-shadow:0 20px 50px rgba(49,130,246,.4);white-space:nowrap}
+.ch{display:inline-block;white-space:pre}
+</style></head><body>
+<div id="world">
+  <div id="bg"></div>
+  <div class="blob" id="b1" style="width:1000px;height:1000px;background:#5b9bff;opacity:.2"></div>
+  <div class="blob" id="b2" style="width:900px;height:900px;background:#a596ff;opacity:.18"></div>
+  <div id="grid"></div>
+
+  <!-- HOOK -->
+  <div id="tabs"></div>
+  <div class="abs big" id="hook1" style="font-size:120px">PC 견적, <span class="grad">머리 아프죠?</span></div>
+  <div class="abs big" id="hook2" style="font-size:120px">질문 <span class="grad">4개</span>면 끝.</div>
+
+  <!-- LEFT COPY -->
+  <div class="abs" id="L1" style="left:150px;top:290px"><div class="eyebrow">내 조건만 고르면</div></div>
+  <div id="answers"></div>
+  <div class="abs" id="Lload" style="left:150px;top:430px"><div class="big" style="font-size:72px">딱 맞는 부품을<br><span class="grad">고르는 중…</span></div></div>
+  <div class="abs" id="Ldone" style="left:150px;top:300px"><div class="eyebrow">QHD 가성비 게이밍 견적</div><div class="big" style="font-size:112px;margin-top:14px">견적 <span class="grad">완성.</span></div><div class="big num" style="font-size:88px;margin-top:28px"><span id="dnum">0</span><span style="font-size:48px;margin-left:8px">원</span></div><div class="sub" style="margin-top:22px">부품 8개 · 실시간 최저가로 자동 구성</div></div>
+  <div class="abs" id="Lup" style="left:150px;top:300px"><div class="eyebrow" id="upEy">조금 더 여유 있게?</div><div class="big" style="font-size:104px;margin-top:14px">한 등급 <span class="grad">위로.</span></div><div class="big num" style="font-size:80px;margin-top:28px"><span id="unum">2,944,480</span><span style="font-size:44px;margin-left:8px">원</span></div><div class="sub" style="margin-top:22px"><span id="ugpu">RTX 5070</span> · 게임 성능 <b class="blue">+23%</b></div></div>
+  <div class="abs" id="Lok" style="left:150px;top:300px"><div class="eyebrow">견적 완성하기</div><div class="big" style="font-size:104px;margin-top:14px">호환성은<br><span class="grad">자동으로.</span></div></div>
+  <div class="abs callout" id="C1" style="left:150px;top:690px"><div class="ic" style="background:#e6f8f1">✅</div><div><div class="t1">호환 결과</div><div class="t2">호환 문제 <span style="color:#12b886">0</span></div></div></div>
+  <div class="abs callout" id="C2" style="left:150px;top:690px"><div class="ic" style="background:#fff4e0">⚡</div><div><div class="t1">그래픽카드 권장 파워 750W</div><div class="t2">파워 <span class="blue">800W</span> · 50W 여유</div></div></div>
+  <div class="abs callout" id="C3" style="left:150px;top:690px"><div class="ic" style="background:#e8f3ff">🔔</div><div><div class="t1">가격 기록 7 · 30 · 90일</div><div class="t2">가격이 <span class="blue">내리면 알림</span></div></div></div>
+  <div class="abs" id="Lpow" style="left:150px;top:300px"><div class="eyebrow">그래픽카드에 맞춰</div><div class="big" style="font-size:104px;margin-top:14px">파워까지<br><span class="grad">계산해요.</span></div></div>
+  <div class="abs" id="Ltrend" style="left:150px;top:300px"><div class="eyebrow">언제 사야 할지 고민될 땐</div><div class="big" style="font-size:104px;margin-top:14px">가격까지<br><span class="grad">지켜봐요.</span></div></div>
+
+  <!-- PHONE -->
+  <div class="abs" id="phoneWrap"><div id="phone"><div id="screen">
+    <div id="status"><span>9:41</span><span style="letter-spacing:2px">▂▄▆ ▮</span></div><div id="island"></div>
+    <div id="screens"></div>
+    <div id="loader"><div id="spin"></div><div id="okc"><svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div></div>
+    <div class="tap" id="tap"></div><div class="tapring" id="tapring"></div>
+  </div></div></div>
+
+  <!-- CTA -->
+  <div class="abs" id="ctaBox" style="left:930px;top:300px">
+    <div id="ctaLogo" style="display:flex;align-items:center;gap:26px;font-size:96px;font-weight:900;letter-spacing:-.045em;white-space:nowrap"><img src="/favicon.svg" style="width:120px;height:120px">PC Supporter</div>
+    <div id="ctaTag" class="big" style="font-size:60px;margin-top:34px">PC 견적, <span class="grad">질문 4개로.</span></div>
+    <div id="ctaBtn" style="margin-top:46px"><div class="cta">지금 견적 받아보기 <span style="font-size:34px">→</span></div></div>
+  </div>
+  <div id="confetti"></div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const P = (t, a, b) => clamp((t - a) / (b - a));
+const E = { out: (t) => 1 - Math.pow(1 - t, 3), out5: (t) => 1 - Math.pow(1 - t, 5), in: (t) => t * t * t, inOut: (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2), back: (t) => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }, expo: (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)) };
+const L = (a, b, k) => a + (b - a) * k;
+function S(el, o) {
+  if (typeof el === 'string') el = $(el);
+  const { o: op = 1, x = 0, y = 0, s = 1, r = 0, rx = 0, ry = 0, blur, center = false } = o;
+  el.style.opacity = op; el.style.visibility = op <= 0.001 ? 'hidden' : 'visible';
+  el.style.transform = `${center ? 'translate(-50%,-50%) ' : ''}translate(${x}px,${y}px) rotateX(${rx}deg) rotateY(${ry}deg) rotate(${r}deg) scale(${s})`;
+  if (blur !== undefined) el.style.filter = blur > 0.05 ? `blur(${blur}px)` : 'none';
+}
+const won = (n) => Math.round(n).toLocaleString('en-US');
+// 등장/퇴장 한 번에: a에 들어와 b에 나감
+const io = (t, a, b, fi = .45, fo = .3) => [E.out5(P(t, a, a + fi)), E.in(P(t, b - fo, b))];
+function enter(id, t, a, b, dy = 50) { const [ki, ko] = io(t, a, b); S(id, { y: L(dy, 0, ki) - ko * 30, o: ki * (1 - ko), blur: L(10, 0, ki) + ko * 8 }); }
+
+// ── 실제 앱 캡처 메타 (mobile-cap2.mjs) ──
+const M = {
+  start: { x: 37, y: 332, w: 316, h: 54 }, neu: { x: 32, y: 233.5, w: 326, h: 96 }, game: { x: 32, y: 366, w: 326, h: 104 },
+  aaa: { x: 32, y: 426, w: 326, h: 78 }, next: { x: 16, y: 776, w: 358, h: 56 }, qhd: { x: 143, y: 373, w: 104, h: 89 },
+  value: { x: 32, y: 644, w: 326, h: 112 }, up: { x: 213, y: 454, w: 133, h: 50 }, finish: { x: 229, y: 714, w: 134, h: 44 },
+  pageH8: 3483, pageH9: 3500,
+};
+// 화면 목록: id, 종류(img|page), 소스
+const SCREENS = [
+  ['v01', 'img', 'm/v01-home.png'], ['v02', 'img', 'm/v02-intent.png'], ['v03', 'img', 'm/v03-usecase.png'],
+  ['v04', 'img', 'm/v04-games.png'], ['v05', 'img', 'm/v05-games-picked.png'], ['v06', 'img', 'm/v06-budget.png'],
+  ['v07', 'img', 'm/v07-budget-qhd.png'], ['b08', 'page', 'm/b08-build'], ['b09', 'page', 'm/b09-build-up'],
+  ['v10', 'img', 'm/v10-result.png'], ['v12', 'img', 'm/v12-power.png'], ['v11', 'img', 'm/v11-trend.png'],
+];
+const scr = {};
+SCREENS.forEach(([id, kind, src]) => {
+  const d = document.createElement('div'); d.className = 'scr'; d.id = 's_' + id;
+  if (kind === 'img') d.innerHTML = `<img src="${src}"><div class="dim"></div>`;
+  else d.innerHTML = `<img class="pg" src="${src}-page.png"><div class="band" style="top:0;height:53px;background-image:url(${src}-view.png);background-position:0 0"></div><div class="band" style="top:703px;height:141px;background-image:url(${src}-view.png);background-position:0 -703px"></div><div class="dim"></div>`;
+  $('screens').appendChild(d); scr[id] = d;
+});
+// 화면 전환 타임라인: [시각, 화면, 전환(push|fade|up)]
+const FLOW = [[0, 'v01'], [5.15, 'v02', 'push'], [6.15, 'v03', 'push'], [7.15, 'v04', 'push'], [7.78, 'v05', 'fade'], [8.65, 'v06', 'push'], [9.28, 'v07', 'fade'], [11.3, 'b08', 'push'], [16.45, 'b09', 'fade'], [19.0, 'v10', 'push'], [20.7, 'v12', 'up'], [22.3, 'v11', 'up'], [24.2, 'b09', 'fade']];
+// 탭: [시각, 화면좌표 rect, 페이지 스크롤 보정 여부]
+const TAPS = [[4.8, M.start], [5.8, M.neu], [6.8, M.game], [7.7, M.aaa], [8.3, M.next], [9.2, M.qhd], [9.9, M.value], [16.3, M.up], [18.2, M.finish]];
+// 답변 칩 (탭한 곳에서 왼쪽으로 날아감)
+const ANS = [[5.8, '새 PC 견적', 'neu'], [6.8, '게임용', 'game'], [7.7, 'AAA 대작', 'aaa'], [9.2, 'QHD', 'qhd'], [9.9, '가성비 294만원', 'value']];
+ANS.forEach(([, txt], i) => { const d = document.createElement('div'); d.className = 'abs ans'; d.innerHTML = `<small>${i + 1}</small>${txt}`; $('answers').appendChild(d); });
+// 훅: 머리 아픈 탭들
+const TABS = ['[질문] 300만원 배그 견적 봐주세요 😭', 'RTX 5070 vs 5060 Ti', 'B650? B850?', '파워 650W면 되나요?', 'DDR5 6000 CL30?', '이 케이스에 그래픽카드 들어가나요?', '다음 달에 가격 내릴까요?', '쿨러 높이 몇 mm?', '견적 좀 봐주세요 ㅠㅠ', '호환 되나요??', '쇼핑몰 탭 47개', '최저가 비교'];
+const TABPOS = [[150, 150, -4], [1180, 120, 3], [260, 820, 2], [1400, 860, -3], [780, 90, -2], [120, 470, 3], [1350, 470, -4], [620, 900, 4], [980, 760, -2], [520, 300, -3], [1220, 300, 2], [880, 610, 3]];
+const TABC = ['#3182f6', '#f04452', '#12b886', '#ffb627', '#7b5cff', '#3182f6'];
+TABS.forEach((txt, i) => { const d = document.createElement('div'); d.className = 'abs tab'; d.innerHTML = `<i style="background:${TABC[i % 6]}"></i>${txt}<b>✕</b>`; $('tabs').appendChild(d); });
+// 컨페티
+const CONF = 70, CONFC = ['#3182f6', '#7b5cff', '#ffb627', '#12b886', '#f04452', '#5aa2ff'];
+for (let i = 0; i < CONF; i++) { const d = document.createElement('div'); d.className = 'conf'; d.style.background = CONFC[i % 6]; $('confetti').appendChild(d); }
+const rnd = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+
+// 폰 기본 위치
+const PH = { x: 1320 - 209, y: 540 - 458 };
+const SCR0 = () => ({ x: PH.x + 14, y: PH.y + 14 + 44 });
+
+window.render = function (t) {
+  S('b1', { x: 150 + Math.sin(t * .35) * 260, y: -250 + Math.cos(t * .27) * 180 });
+  S('b2', { x: 1150 + Math.cos(t * .3) * 260, y: 380 + Math.sin(t * .22) * 200 });
+  S('grid', { x: -(t * 18) % 80, y: -(t * 10) % 80 });
+  // 미세 펀치 (박자 강조)
+  let punch = 0; for (const c of [2.6, 4.0, 11.3, 16.45, 19.0, 24.0]) if (t >= c) punch = Math.max(punch, 1 - E.out(P(t, c, c + .5)));
+  $('world').style.transform = `scale(${1 + punch * .025})`;
+  $('world').style.opacity = 1 - E.in(P(t, 29.3, 30));
+
+  // ── HOOK (0–4)
+  const suck = E.in(P(t, 2.55, 3.15));
+  [...$('tabs').children].forEach((el, i) => {
+    const a = .05 + i * .17; const k = P(t, a, a + .3);
+    const [x, y, r] = TABPOS[i];
+    const shake = t < 2.55 ? Math.sin(t * 40 + i) * 2.5 * P(t, 1.2, 2.5) : 0;
+    S(el, { x: L(x, 960 - 150, suck) + shake, y: L(y, 520, suck), r: L(r, 0, suck), s: L(1.3, 1, E.out5(k)) * L(1, .2, suck), o: E.out(k) * (1 - P(t, 2.95, 3.2)), blur: suck * 10 });
+  });
+  const kh = P(t, .7, 1.05);
+  S('hook1', { center: true, x: 960, y: 540, s: L(1.4, 1, E.out5(kh)) * L(1, .6, suck), o: E.out(kh) * (1 - E.in(P(t, 2.55, 2.85))), blur: L(16, 0, E.out(kh)) + suck * 12 });
+  $('hook1').style.left = '0'; $('hook1').style.top = '0';
+  const kh2 = P(t, 2.85, 3.2);
+  const hw = $('hook2').offsetWidth, mv = E.inOut(P(t, 3.55, 4.25)), hs = L(1, .8, mv);
+  S('hook2', { center: true, x: L(960, 150 + hw * hs / 2, mv), y: L(540, 400, mv), s: L(1.5, 1, E.out5(kh2)) * hs, o: E.out(kh2) * (1 - E.in(P(t, 5.45, 5.75))), blur: L(16, 0, E.out(kh2)) + E.in(P(t, 5.45, 5.75)) * 8 });
+  const kE = P(t, 4.1, 4.5); S('L1', { o: E.out(kE) * (1 - E.in(P(t, 5.45, 5.75))), y: L(20, 0, E.out(kE)) });
+
+  // ── PHONE
+  // 3.3 가운데에서 작게 등장 → 4.0 오른쪽 자리 → 24 CTA에서 왼쪽으로
+  const kp = E.out5(P(t, 3.6, 4.4));
+  const kc = E.inOut(P(t, 24.0, 24.9));
+  const px = L(PH.x + 160, 300, kc) - (1 - kp) * 0 + L(160, 0, kp) - 160, py = L(PH.y + 420, PH.y, kp);
+  const ps = L(.85, 1, kp) * L(1, .92, kc);
+  S('phoneWrap', { x: px, y: py, s: ps, o: E.out(P(t, 3.6, 3.9)), ry: L(-14, 0, kp) + kc * 8, r: L(6, 0, kp) });
+  $('phoneWrap').style.transformOrigin = '50% 50%';
+
+  // 화면 상태
+  let ci = 0; FLOW.forEach((f, i) => { if (t >= f[0]) ci = i; });
+  const [t0, cur, mode] = FLOW[ci];
+  const prev = ci > 0 ? FLOW[ci - 1][1] : null;
+  const k = E.out5(P(t, t0, t0 + .5));
+  Object.entries(scr).forEach(([id, el]) => { if (id !== cur && id !== prev) { el.style.visibility = 'hidden'; } });
+  const show = (id, x, y, o, dim) => { const el = scr[id]; el.style.visibility = 'visible'; el.style.opacity = o; el.style.transform = `translate(${x}px,${y}px)`; el.querySelector('.dim').style.opacity = dim; el.style.zIndex = id === cur ? 2 : 1; };
+  if (!prev || k >= 1) { show(cur, 0, 0, 1, 0); if (prev) scr[prev].style.visibility = 'hidden'; }
+  else if (mode === 'push') { show(prev, L(0, -120, k), 0, 1, .25 * k); show(cur, L(390, 0, k), 0, 1, 0); scr[cur].style.boxShadow = '-20px 0 40px rgba(0,0,0,.12)'; }
+  else if (mode === 'up') { show(prev, 0, L(0, -200, k), 1, .2 * k); show(cur, 0, L(844, 0, k), 1, 0); }
+  else { const kf = P(t, t0, t0 + .25); show(prev, 0, 0, 1, 0); show(cur, 0, 0, kf, 0); }
+  // 견적 페이지 스크롤
+  const scroll8 = L(0, 2620, E.inOut(P(t, 12.6, 15.0))) * (1 - E.inOut(P(t, 15.25, 16.0)));
+  scr.b08.querySelector('.pg').style.transform = `translateY(${-scroll8}px)`;
+  scr.b09.querySelector('.pg').style.transform = 'translateY(0)';
+
+  // 로더: 10.25–11.3, 18.5–19.0
+  const ld = (a, b) => t >= a && t < b;
+  const lo = ld(10.25, 11.3) ? Math.min(E.out(P(t, 10.25, 10.4)), 1 - P(t, 11.15, 11.3)) : ld(18.45, 19.05) ? Math.min(E.out(P(t, 18.45, 18.6)), 1 - P(t, 18.9, 19.05)) : 0;
+  $('loader').style.opacity = lo; $('loader').style.visibility = lo > 0 ? 'visible' : 'hidden';
+  const okAt = t < 15 ? 10.85 : 99;
+  S('spin', { r: t * 540, o: 1 - P(t, okAt, okAt + .1) });
+  S('okc', { s: E.back(P(t, okAt, okAt + .35)), o: P(t, okAt, okAt + .05) });
+
+  // 탭 표시 (화면 좌표 기준)
+  let tp = null; TAPS.forEach(([tt, r]) => { if (t > tt - .35 && t < tt + .45) tp = [tt, r]; });
+  if (tp) { const [tt, r] = tp; const cx = r.x + r.w / 2, cy = 44 + r.y + r.h / 2; const kd = P(t, tt - .35, tt - .05), ku = P(t, tt, tt + .45);
+    S('tap', { x: cx, y: cy, s: L(1.4, .9, E.out(kd)) * (1 - .1 * P(t, tt - .05, tt)), o: E.out(kd) * (1 - P(t, tt + .05, tt + .25)) });
+    S('tapring', { x: cx, y: cy, s: L(.6, 2.2, E.out(ku)), o: t >= tt ? 1 - ku : 0 }); }
+  else { S('tap', { o: 0 }); S('tapring', { o: 0 }); }
+
+  // ── LEFT COPY
+  // 답변 칩: 탭 지점(폰 안) → 왼쪽 목록으로 날아감
+  const SC = SCR0();
+  [...$('answers').children].forEach((el, i) => {
+    const [ta, , key] = ANS[i]; const r = M[key];
+    const fx = SC.x + r.x + r.w / 2 - 150, fy = SC.y + r.y + r.h / 2 - 40;
+    const tx = 150, ty = 300 + i * 104;
+    const kf = E.inOut(P(t, ta + .05, ta + .6));
+    const out = E.in(P(t, 10.05, 10.35));
+    S(el, { x: L(fx, tx, kf) - out * 60, y: L(fy, ty, kf), s: L(.6, 1, kf), o: E.out(P(t, ta, ta + .15)) * (1 - out), blur: out * 8 });
+  });
+  enter('Lload', t, 10.35, 11.3);
+  enter('Ldone', t, 11.35, 16.1);
+  $('dnum').textContent = won(2944480 * E.expo(P(t, 11.5, 12.7)));
+  enter('Lup', t, 16.1, 18.15);
+  $('unum').textContent = won(L(2944480, 3686510, E.expo(P(t, 16.5, 17.5))));
+  $('ugpu').textContent = t >= 16.55 ? 'RTX 5070 Ti' : 'RTX 5070';
+  enter('Lok', t, 18.2, 20.65);
+  enter('Lpow', t, 20.7, 22.25);
+  enter('Ltrend', t, 22.3, 23.95);
+  enter('C1', t, 19.3, 20.65, 40); enter('C2', t, 21.0, 22.25, 40); enter('C3', t, 22.6, 23.95, 40);
+
+  // ── CTA (24–30)
+  const kc1 = P(t, 24.5, 25.1), kc2 = P(t, 25.0, 25.5), kc3 = P(t, 25.5, 26.0);
+  S('ctaBox', { o: t > 24.3 ? 1 : 0 });
+  S('ctaLogo', { x: L(60, 0, E.out5(kc1)), o: E.out(kc1), blur: L(14, 0, E.out(kc1)) });
+  S('ctaTag', { y: L(30, 0, E.out5(kc2)), o: E.out(kc2) });
+  S('ctaBtn', { y: L(30, 0, E.out5(kc3)), s: L(.9, 1, E.back(kc3)) * (1 + .03 * Math.sin(Math.max(0, t - 26) * 5) * P(t, 26, 26.5)), o: E.out(kc3) });
+
+  // ── 컨페티 (견적 완성 순간 한 번)
+  const ct = t - 11.4;
+  [...$('confetti').children].forEach((el, i) => {
+    if (ct < 0 || ct > 2.4) { el.style.opacity = 0; return; }
+    const ang = -Math.PI / 2 + (rnd(i, 1) - .5) * 2.2; const sp = 700 + rnd(i, 2) * 900;
+    const x0 = PH.x + 209 + (rnd(i, 3) - .5) * 200, y0 = PH.y + 300;
+    const x = x0 + Math.cos(ang) * sp * ct * .9 + Math.sin(ct * 6 + i) * 20;
+    const y = y0 + Math.sin(ang) * sp * ct + 1300 * ct * ct;
+    el.style.opacity = 1 - P(ct, 1.6, 2.4);
+    el.style.transform = `translate(${x}px,${y}px) rotate(${ct * (400 + rnd(i, 4) * 600)}deg) scaleX(${Math.cos(ct * 10 + i)})`;
+  });
+};
+window.ready = Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode().catch(() => {}))]);
+render(0);
+</script>
+</body></html>

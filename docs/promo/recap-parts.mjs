@@ -1,0 +1,23 @@
+import { chromium } from 'playwright';
+const B='http://127.0.0.1:5173';
+const b = await chromium.launch(); const ctx = await b.newContext({viewport:{width:1280,height:900}, deviceScaleFactor:2});
+await ctx.addInitScript(() => { Document.prototype.startViewTransition = undefined; });
+const p = await ctx.newPage();
+await p.goto(B+'/start'); await p.waitForTimeout(800);
+await p.click('input[name="onboarding-intent"][value="new"]', { force: true });
+await p.waitForFunction(() => document.querySelector('.onboarding-page')?.dataset.onboardingStep === 'usecase');
+await p.click('input[name="onboarding-usecase"][value="gaming"]', { force: true });
+await p.locator('.onboarding-page button', { hasText: '모던 워페어' }).first().click();
+await p.locator('.onboarding-cta', { hasText: '다음' }).click();
+await p.waitForFunction(() => document.querySelectorAll('.onboarding-tier-button').length === 3);
+await p.locator('.onboarding-page label').filter({ hasText: /^QHD$/ }).first().click(); await p.waitForTimeout(600);
+await p.locator('.onboarding-tier-button', { hasText: '가성비' }).click();
+await p.waitForURL('**/build');
+await p.waitForFunction(() => document.querySelectorAll('.build-workspace-parts .component-card.selected').length >= 6, null, { timeout: 30000 });
+await p.addStyleTag({ content: '.topbar, header.topbar, .ai-chat-launcher, [class*="bottom-nav"]{display:none!important} *{animation:none!important;transition:none!important}' });
+await p.waitForTimeout(2500);
+// 부품 목록 카드(첫 부품 카드부터) 전체
+const list = p.locator('.build-workspace-parts .component-card.selected').first().locator('xpath=..');
+await list.screenshot({ path: 'promo/assets/build-parts.png' });
+console.log(await list.boundingBox());
+await b.close();

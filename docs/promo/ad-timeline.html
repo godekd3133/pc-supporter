@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<link rel="stylesheet" href="/fonts/pretendard/pretendardvariable-dynamic-subset.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#05080f;font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif;color:#fff;-webkit-font-smoothing:antialiased}
+#world{position:absolute;inset:0;transform-origin:50% 50%}
+.abs{position:absolute;left:0;top:0;will-change:transform,opacity}
+.c{left:50%;top:50%}
+#bg{position:absolute;inset:0;background:linear-gradient(180deg,#0a1122,#05080f)}
+.blob{position:absolute;border-radius:50%;filter:blur(120px)}
+#grid{position:absolute;inset:-200px;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:80px 80px}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;z-index:90;pointer-events:none}
+#vign{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55));z-index:80;pointer-events:none}
+.word{font-weight:900;letter-spacing:-.04em;white-space:nowrap;transform-origin:50% 50%}
+.grad{background:linear-gradient(90deg,#5aa2ff,#a08cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stream{font-size:22px;color:rgba(170,190,225,.35);white-space:nowrap;font-weight:500}
+.card{background:#fff;border-radius:28px;box-shadow:0 50px 120px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.06);overflow:hidden;color:#191f28}
+.card img{display:block}
+.head{font-weight:900;letter-spacing:-.045em;line-height:1.12}
+.eyebrow{font-size:28px;font-weight:700;color:#7fb0ff;letter-spacing:.02em}
+.num{font-size:260px;font-weight:900;letter-spacing:-.06em;line-height:.9}
+.chip{display:inline-flex;align-items:center;gap:12px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(14px);padding:16px 26px;border-radius:999px;font-size:28px;font-weight:700;white-space:nowrap}
+.chip i{width:14px;height:14px;border-radius:50%;background:#3182f6;display:block;box-shadow:0 0 18px #3182f6}
+.ring{width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;border:6px solid #3182f6}
+.check{width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;background:#3182f6;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 40px rgba(49,130,246,.6)}
+.bar{height:10px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+.bar b{display:block;height:100%;background:linear-gradient(90deg,#3182f6,#8c7bff);width:0}
+/* tier scene */
+.tier{width:600px;padding:40px 44px;border-radius:30px;background:#fff;color:#191f28;box-shadow:0 40px 100px rgba(0,0,0,.5)}
+.tier .l{font-size:28px;color:#6b7684;font-weight:600}
+.tier .v{font-size:58px;font-weight:900;letter-spacing:-.04em;margin-top:10px}
+.tier .p{font-size:32px;font-weight:800;color:#3182f6;margin-top:10px}
+.gpu{width:720px;padding:44px 48px;border-radius:30px;background:#fff;color:#191f28;box-shadow:0 40px 100px rgba(0,0,0,.5)}
+.gpu .k{font-size:26px;color:#3182f6;font-weight:800}
+.gpu .n{font-size:64px;font-weight:900;letter-spacing:-.045em;margin-top:8px;height:78px;overflow:hidden;position:relative}
+.gpu .n span{position:absolute;left:0;top:0}
+.gpu .pr{display:flex;justify-content:space-between;align-items:flex-end;margin-top:34px;border-top:2px solid #eef0f3;padding-top:26px}
+.gpu .pr .t{font-size:26px;color:#6b7684;font-weight:600}
+.gpu .pr .a{font-size:64px;font-weight:900;color:#3182f6;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.badge{font-size:44px;font-weight:900;padding:18px 30px;border-radius:22px;background:linear-gradient(90deg,#3182f6,#7b6bff);box-shadow:0 20px 60px rgba(49,130,246,.55);white-space:nowrap}
+/* chat */
+.chat{width:760px;height:800px;border-radius:32px;background:#fff;color:#191f28;box-shadow:0 50px 120px rgba(0,0,0,.55);overflow:hidden}
+.chat .h{height:92px;border-bottom:2px solid #eef0f3;display:flex;align-items:center;padding:0 36px;font-size:30px;font-weight:800;gap:14px}
+.chat .h i{width:16px;height:16px;border-radius:50%;background:#22c55e;display:block}
+.chat .body{padding:34px 36px;display:flex;flex-direction:column;gap:22px}
+.bub{max-width:600px;padding:22px 28px;border-radius:26px;font-size:27px;line-height:1.5;font-weight:500}
+.bub.u{align-self:flex-end;background:#3182f6;color:#fff;border-bottom-right-radius:8px;font-weight:600}
+.bub.a{align-self:flex-start;background:#f2f4f6;border-bottom-left-radius:8px;white-space:pre-wrap}
+.bub.a strong{color:#1b64da}
+.dots{display:flex;gap:10px;padding:26px 30px}
+.dots i{width:14px;height:14px;border-radius:50%;background:#8b95a1;display:block}
+/* compat */
+.list{width:980px;border-radius:30px;background:#fff;color:#191f28;padding:18px 40px;box-shadow:0 50px 120px rgba(0,0,0,.55)}
+.row{display:flex;align-items:center;gap:26px;height:78px;border-bottom:2px solid #f2f4f6}
+.row:last-child{border-bottom:0}
+.row .cat{width:150px;font-size:24px;color:#6b7684;font-weight:700}
+.row .nm{flex:1;font-size:27px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .ok{width:46px;height:46px;border-radius:50%;background:#12b886;display:flex;align-items:center;justify-content:center;transform:scale(0)}
+.okbanner{display:flex;align-items:center;gap:26px;padding:34px 46px;border-radius:30px;background:#e6f8f1;color:#0b7a55;font-size:46px;font-weight:900;letter-spacing:-.035em;box-shadow:0 30px 80px rgba(0,0,0,.45);white-space:nowrap}
+.stats{display:flex;gap:18px}
+.stat{background:#fff;color:#191f28;border-radius:22px;padding:22px 34px;min-width:200px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.stat .l{font-size:22px;color:#6b7684;font-weight:700}
+.stat .v{font-size:52px;font-weight:900;color:#12b886}
+.cursor{width:48px;height:48px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.4))}
+</style></head><body>
+<div id="world">
+  <div id="bg"></div>
+  <div class="blob" id="b1" style="width:900px;height:900px;background:#1f4fd1;opacity:.45"></div>
+  <div class="blob" id="b2" style="width:800px;height:800px;background:#6b3fe0;opacity:.35"></div>
+  <div id="grid"></div>
+
+  <!-- A: hook -->
+  <div id="A"></div>
+  <!-- B -->
+  <div class="abs c word" id="B1" style="font-size:96px;color:#c9d5ea">복잡한 PC 견적,</div>
+  <div class="abs c word grad" id="B2" style="font-size:190px">4번이면 끝.</div>
+
+  <!-- C: steps -->
+  <div id="C">
+    <div class="abs" id="Cbar" style="left:180px;top:120px;width:1560px"><div style="display:flex;gap:16px" id="Csegs"></div></div>
+    <div class="abs" id="Cnum" style="left:170px;top:300px"></div>
+    <div class="abs" id="Cq" style="left:184px;top:600px;font-size:36px;color:#9fb2cf;font-weight:600"></div>
+    <div class="abs" id="Ca" style="left:180px;top:660px;font-size:84px;font-weight:900;letter-spacing:-.045em"></div>
+    <div id="Ccards"></div>
+  </div>
+
+  <!-- D: build -->
+  <div id="D" style="perspective:2200px">
+    <div class="abs" id="Dh1" style="left:150px;top:190px"><div class="eyebrow">4번의 선택으로</div><div class="head" style="font-size:112px;margin-top:14px">견적 <span class="grad">완성.</span></div></div>
+    <div class="abs" id="Dcount" style="left:150px;top:460px"><div style="font-size:30px;color:#9fb2cf;font-weight:600">부품 합계</div><div style="font-size:104px;font-weight:900;letter-spacing:-.045em;font-variant-numeric:tabular-nums"><span id="Dnum">0</span><span style="font-size:56px;margin-left:8px">원</span></div></div>
+    <div class="abs" id="Dchips" style="left:150px;top:690px;display:flex;flex-direction:column;gap:18px;align-items:flex-start"></div>
+    <div class="abs" id="Dstack" style="left:930px;top:120px;width:900px;height:860px;transform-style:preserve-3d">
+      <div class="abs card" id="Dsum" style="width:800px"><img src="assets/build-summary.png" style="width:800px"></div>
+      <div class="abs card" id="Dparts" style="top:330px;width:800px;height:520px"><img id="DpartsImg" src="assets/build-parts.png" style="width:800px"></div>
+      <div class="abs card" id="Dtot" style="left:560px;top:250px;width:340px"><img src="assets/build-total.png" style="width:340px"></div>
+    </div>
+  </div>
+
+  <!-- E: tier up -->
+  <div id="E">
+    <div class="abs c" id="Eh" style="text-align:center;width:1600px;margin-left:-800px"><div class="head" style="font-size:96px">한 등급 위로? <span class="grad">클릭 한 번.</span></div></div>
+    <div class="abs c tier" id="Etier"><div class="l">↑ 한 등급 위 · RTX 5070 Ti</div><div class="v">+74만원</div><div class="p">게임 성능 +23%</div></div>
+    <div class="abs c gpu" id="Egpu"><div class="k" id="Egrade">추천 견적 5/8 등급 · 그래픽카드</div><div class="n"><span id="En1">RTX 5070</span><span id="En2">RTX 5070 Ti</span></div><div class="pr"><div class="t">견적 금액</div><div class="a"><span id="Eprice">2,944,480</span>원</div></div></div>
+    <div class="abs c badge" id="Ebadge">게임 성능 +23%</div>
+    <div class="abs c ring" id="Ering"></div>
+  </div>
+
+  <!-- F: AI -->
+  <div id="F">
+    <div class="abs" id="Fh" style="left:150px;top:350px"><div class="eyebrow">AI 견적 상담</div><div class="head" style="font-size:104px;margin-top:16px">궁금하면,<br><span class="grad">AI에게.</span></div><div style="font-size:32px;color:#9fb2cf;margin-top:30px;font-weight:600;line-height:1.5">지금 내 견적을 보고<br>바로 답해줘요</div></div>
+    <div class="abs chat" id="Fchat" style="left:1010px;top:140px">
+      <div class="h"><i></i>AI 견적 상담</div>
+      <div class="body">
+        <div class="bub u" id="Fq"></div>
+        <div class="bub a dots" id="Fdots"><i></i><i></i><i></i></div>
+        <div class="bub a" id="Fa"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- G: compat -->
+  <div id="G">
+    <div class="abs" id="Gh" style="left:150px;top:300px"><div class="eyebrow">견적 완성하기</div><div class="head" style="font-size:104px;margin-top:16px">호환성은<br><span class="grad">자동으로.</span></div><div style="font-size:32px;color:#9fb2cf;margin-top:30px;font-weight:600">소켓 · 메모리 · 전력 · 크기까지</div></div>
+    <div class="abs list" id="Glist" style="left:820px;top:150px"></div>
+    <div class="abs" id="Gok" style="left:820px;top:840px;display:flex;gap:24px;align-items:center">
+      <div class="okbanner"><svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#0b9a6b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>모든 선택 부품이 호환됩니다.</div>
+    </div>
+  </div>
+
+  <!-- H: outro -->
+  <div id="H">
+    <div class="abs c" id="Hlogo" style="display:flex;align-items:center;gap:30px;font-size:124px;font-weight:900;letter-spacing:-.045em;white-space:nowrap"><img src="/favicon.svg" style="width:150px;height:150px">PC Supporter</div>
+    <div class="abs c" id="Htag" style="font-size:44px;color:#c9d5ea;font-weight:700;white-space:nowrap">고민은 짧게, 견적은 <span class="grad">똑똑하게.</span></div>
+    <div class="abs c" id="Hchips" style="display:flex;gap:16px"></div>
+  </div>
+
+  <svg class="abs cursor" id="cursor" viewBox="0 0 24 24"><path d="M4 2.5 L4 19.5 L8.6 15.3 L11.5 21.6 L14.4 20.3 L11.6 14.2 L17.8 14.2 Z" fill="#111827" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>
+</div>
+<div id="vign"></div>
+<div id="flash"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const P = (t, a, b) => clamp((t - a) / (b - a));
+const E = {
+  lin: (t) => t,
+  out: (t) => 1 - Math.pow(1 - t, 3),
+  out5: (t) => 1 - Math.pow(1 - t, 5),
+  inOut: (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+  in: (t) => t * t * t,
+  back: (t) => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
+  expo: (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)),
+};
+const L = (a, b, k) => a + (b - a) * k;
+function S(el, o) {
+  if (typeof el === 'string') el = $(el);
+  const { o: op = 1, x = 0, y = 0, s = 1, r = 0, rx = 0, ry = 0, z = 0, blur, center = false } = o;
+  el.style.opacity = op;
+  el.style.visibility = op <= 0.001 ? 'hidden' : 'visible';
+  el.style.transform = `${center ? 'translate(-50%,-50%) ' : ''}translate3d(${x}px,${y}px,${z}px) rotateX(${rx}deg) rotateY(${ry}deg) rotate(${r}deg) scale(${s})`;
+  if (blur !== undefined) el.style.filter = blur > 0.05 ? `blur(${blur}px)` : 'none';
+}
+// 장면 가시성: a~b 구간, 페이드 in/out
+const vis = (t, a, b, fi = .2, fo = .2) => Math.min(E.out(P(t, a, a + fi)), 1 - E.in(P(t, b - fo, b)));
+const won = (n) => Math.round(n).toLocaleString('en-US');
+
+// ── 데이터 (실제 앱에서 캡처한 값) ─────────────────────────
+const PARTS_FLY = ['AMD 라이젠5 9600X', 'GIGABYTE B650M K', 'KLEVV DDR5-5600 16GB', 'RTX 5070 게이밍 트리오 OC', '삼성 PM9A1a 1TB', '잘만 N30 백사십', 'Classic II 700W 80PLUS', 'PCCOOLER PALADIN 400', 'RTX 5070 Ti GAMINGPRO-S', '라이젠7 7800X3D', 'MSI PRO B850M-A WIFI', 'DEEPCOOL AG400 G2', 'RTX 5080', 'RTX 5060 Ti', 'B850 / X870', 'DDR5 6000 CL30', 'ATX 3.1 850W', 'mATX / ATX', 'M.2 PCIe 5.0', 'Gen5 NVMe 2TB'];
+const HOOK = [['CPU', -560, -250, -8], ['메인보드', 430, -300, 6], ['RAM', -680, 110, 5], ['그래픽카드', 380, 160, -5], ['파워는 몇 W?', -200, 330, 3], ['케이스', 660, -30, -7], ['쿨러', -360, -60, 4], ['호환은…?', 120, -120, -3]];
+const STEPS = [
+  { q: '어떤 견적이 필요하세요?', a: '새 PC 견적', img: 'assets/step1.png', w: 860 },
+  { q: '어디에 쓰실 건가요?', a: '게임용', img: 'assets/step2.png', w: 860 },
+  { q: '주로 하는 게임은?', a: 'AAA 대작', img: 'assets/step3.png', w: 860 },
+  { q: '해상도와 예산은?', a: 'QHD · 294만원', img: 'assets/step4-tiers.png', w: 860 },
+];
+const CHIPS_D = ['실시간 최저가 반영', '게임 성능 139%', '8개 부품 자동 구성'];
+const LIST = [['CPU', 'AMD 라이젠7 7800X3D'], ['CPU 쿨러', 'DEEPCOOL AG400 G2'], ['메인보드', 'MSI PRO B850M-A WIFI'], ['RAM', 'KLEVV DDR5-5600 16GB × 2'], ['그래픽카드', 'PALIT RTX 5070 Ti GAMINGPRO-S 16GB'], ['SSD', '삼성전자 PM9A1a NVMe 1TB'], ['케이스', '잘만 N30 백사십'], ['파워', '마이크로닉스 Classic II 700W']];
+const QUESTION = '20만원 더 쓰면 뭘 바꾸면 좋을까요?';
+const ANSWER = '현재 견적은 6등급(3,686,510원)이에요. CPU·그래픽카드·RAM이 이미 충분해서, 20만원이면 편의와 안정성을 올리는 쪽을 추천해요.\n\n• <strong>SSD 1TB → 2TB</strong>: 게임 용량이 빨리 차서 체감이 가장 커요.\n• <strong>케이스 → LANCOOL 216</strong>: 통풍이 좋아 온도 관리에 유리해요.';
+const CHIPS_H = ['4번 선택으로 견적', '실시간 최저가', '원클릭 등급 조정', 'AI 견적 상담', '호환성 자동 검사'];
+
+// ── DOM 생성 ──────────────────────────────────────────────
+const A = $('A');
+const streams = PARTS_FLY.map((n, i) => { const d = document.createElement('div'); d.className = 'abs stream'; d.textContent = n; A.appendChild(d); return { el: d, y: 60 + (i * 53) % 960, sp: 120 + (i * 37) % 160, off: (i * 211) % 1900, size: 18 + (i * 7) % 16 }; });
+streams.forEach((s) => (s.el.style.fontSize = s.size + 'px'));
+const hookEls = HOOK.map(([w], i) => { const d = document.createElement('div'); d.className = 'abs c word' + (i === HOOK.length - 1 ? ' grad' : ''); d.style.fontSize = (i === HOOK.length - 1 ? 120 : 82) + 'px'; if (i !== HOOK.length - 1) d.style.color = '#e8eefb'; d.textContent = w; A.appendChild(d); return d; });
+
+STEPS.forEach((s, i) => {
+  const seg = document.createElement('div'); seg.className = 'bar'; seg.style.flex = '1'; seg.innerHTML = '<b></b>'; $('Csegs').appendChild(seg);
+  const n = document.createElement('div'); n.className = 'abs num grad'; n.textContent = '0' + (i + 1); $('Cnum').appendChild(n);
+  const c = document.createElement('div'); c.className = 'abs card'; c.style.left = '880px'; c.style.top = '230px'; c.style.width = s.w + 'px'; c.innerHTML = `<img src="${s.img}" style="width:${s.w}px">`; c.id = 'Cc' + i; $('Ccards').appendChild(c);
+  const ring = document.createElement('div'); ring.className = 'abs ring'; ring.id = 'Cr' + i; $('Ccards').appendChild(ring);
+  const ck = document.createElement('div'); ck.className = 'abs check'; ck.id = 'Ck' + i; ck.innerHTML = '<svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'; $('Ccards').appendChild(ck);
+});
+CHIPS_D.forEach((c) => { const d = document.createElement('div'); d.className = 'chip'; d.innerHTML = '<i></i>' + c; $('Dchips').appendChild(d); });
+LIST.forEach(([c, n]) => { const d = document.createElement('div'); d.className = 'row'; d.innerHTML = `<div class="cat">${c}</div><div class="nm">${n}</div><div class="ok"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>`; $('Glist').appendChild(d); });
+CHIPS_H.forEach((c) => { const d = document.createElement('div'); d.className = 'chip'; d.style.fontSize = '26px'; d.innerHTML = '<i></i>' + c; $('Hchips').appendChild(d); });
+
+// 걸음마다 등장할 요소 위치 (step 카드 중앙)
+const CARD_CX = 880 + 430, CARD_CY = 230 + 300;
+
+// ── 타임라인 ──────────────────────────────────────────────
+// 120BPM, 1박 = 0.5s. 장면 경계: 0 A | 4 B | 6 C | 14 D | 20 E | 25 F | 31 G | 35 H | 40
+const CUTS = [6, 14, 20, 25, 31, 35];
+window.render = function (t) {
+  // 배경
+  S('b1', { x: 200 + Math.sin(t * .35) * 260, y: -200 + Math.cos(t * .27) * 180 });
+  S('b2', { x: 1100 + Math.cos(t * .3) * 260, y: 400 + Math.sin(t * .22) * 200 });
+  S('grid', { x: -(t * 18) % 80, y: -(t * 10) % 80, o: .9 });
+  // 컷 플래시 + 카메라 펀치
+  let flash = 0, punch = 0;
+  for (const c of CUTS) { flash = Math.max(flash, (1 - E.out(P(t, c, c + .35))) * (t >= c ? 1 : 0) * .55); punch = Math.max(punch, (1 - E.out(P(t, c, c + .6))) * (t >= c ? 1 : 0)); }
+  $('flash').style.opacity = flash;
+  // 엔딩 페이드
+  const endFade = E.in(P(t, 39.2, 40));
+  $('world').style.transform = `scale(${1 + punch * .06})`;
+  $('world').style.opacity = 1 - endFade;
+
+  // ── A: hook (0–4)
+  const vA = vis(t, 0, 4.05, .3, .45);
+  $('A').style.opacity = vA; $('A').style.visibility = vA > 0 ? 'visible' : 'hidden';
+  streams.forEach((s) => { const x = ((s.off + t * s.sp) % 2300) - 300; S(s.el, { x, y: s.y, o: .9 * E.out(P(t, 0, 1)) }); });
+  const collapse = E.in(P(t, 3.45, 4.0));
+  hookEls.forEach((el, i) => {
+    const [, hx, hy, hr] = HOOK[i];
+    const a = .2 + i * .4;
+    const k = P(t, a, a + .28);
+    const drift = (t - a) * 8;
+    S(el, { center: true, x: L(hx, 0, collapse) + drift * Math.sign(hx), y: L(hy, 0, collapse), r: L(hr, 0, collapse), s: L(L(1.9, 1, E.out5(k)), .2, collapse), o: E.out(k) * (1 - collapse * .9), blur: L(14, 0, E.out(k)) + collapse * 10 });
+  });
+
+  // ── B (4–6)
+  const kb1 = P(t, 4.0, 4.4), kb2 = P(t, 4.95, 5.25), outB = E.in(P(t, 5.8, 6.05));
+  S('B1', { center: true, y: L(-40, -120, E.out(P(t, 4.95, 5.4))) + L(40, 0, E.out(kb1)), o: E.out(kb1) * (1 - outB), blur: L(10, 0, E.out(kb1)) });
+  S('B2', { center: true, y: 80, s: L(2.2, 1, E.out5(kb2)) * (1 + outB * .4), o: E.out(kb2) * (1 - outB), blur: L(20, 0, E.out(kb2)) + outB * 20 });
+
+  // ── C: steps (6–14)
+  const vC = vis(t, 6, 14.05, .15, .3);
+  $('C').style.opacity = vC; $('C').style.visibility = vC > 0 ? 'visible' : 'hidden';
+  const segs = $('Csegs').children;
+  STEPS.forEach((st, i) => {
+    const a = 6 + i * 2, b = a + 2;
+    segs[i].firstElementChild.style.width = (E.inOut(P(t, a + .1, a + 1.1)) * 100) + '%';
+    const kin = E.out5(P(t, a, a + .55)), kout = E.in(P(t, b - .3, b));
+    const last = i === STEPS.length - 1;
+    const ko = last ? 0 : kout;
+    S($('Cnum').children[i], { y: L(140, 0, kin) + L(0, -140, ko), o: kin * (1 - ko), blur: L(16, 0, kin) + ko * 16 });
+    S('Cc' + i, { x: L(380, 0, kin) + L(0, -520, ko), ry: L(-28, -8, kin) + L(0, 20, ko), rx: 4, s: L(.9, 1, kin), o: kin * (1 - ko), z: 0 });
+    $('Cc' + i).style.transformOrigin = '0 50%';
+    // 클릭 링 + 체크
+    const kc = P(t, a + 1.0, a + 1.45);
+    S('Cr' + i, { x: CARD_CX - 80, y: CARD_CY - 60, s: L(.3, 1.6, E.out(kc)), o: (kc > 0 && kc < 1 ? 1 - kc : 0) * (1 - ko) });
+    const kk = P(t, a + 1.05, a + 1.35);
+    S('Ck' + i, { x: CARD_CX + 360, y: 250, s: E.back(kk), o: clamp(kk * 3) * (1 - ko) });
+  });
+  // 질문/답 텍스트
+  const si = clamp(Math.floor((t - 6) / 2), 0, 3);
+  const sa = 6 + si * 2;
+  $('Cq').textContent = STEPS[si].q; $('Ca').textContent = STEPS[si].a;
+  const kq = E.out(P(t, sa + .05, sa + .45)), ka = E.out5(P(t, sa + 1.0, sa + 1.35)), kqo = si < 3 ? E.in(P(t, sa + 1.7, sa + 2)) : 0;
+  S('Cq', { y: L(30, 0, kq), o: kq * (1 - kqo) });
+  S('Ca', { y: L(40, 0, ka), s: L(1.15, 1, ka), o: ka * (1 - kqo), blur: L(8, 0, ka) });
+  $('Ca').style.transformOrigin = '0 50%';
+
+  // ── D: build (14–20)
+  const vD = vis(t, 14, 20.05, .1, .3);
+  $('D').style.opacity = vD; $('D').style.visibility = vD > 0 ? 'visible' : 'hidden';
+  const kd = E.out5(P(t, 14, 14.9));
+  S('Dh1', { y: L(60, 0, kd), o: kd, blur: L(10, 0, kd) });
+  const kcn = P(t, 14.5, 16.3);
+  $('Dnum').textContent = won(2944480 * E.expo(kcn));
+  S('Dcount', { y: L(40, 0, E.out(P(t, 14.4, 14.9))), o: E.out(P(t, 14.4, 14.9)) });
+  [...$('Dchips').children].forEach((c, i) => { const k = P(t, 16.4 + i * .5, 16.8 + i * .5); S(c, { x: L(-40, 0, E.out5(k)), s: L(.8, 1, E.back(k)), o: E.out(k) }); });
+  const drift = (t - 14) / 6;
+  S('Dstack', { ry: L(-30, -16, E.out5(P(t, 14, 15.2))) + drift * 4, rx: 8 - drift * 2, y: L(260, 0, E.out5(P(t, 14, 15.2))), x: -drift * 30, o: E.out(P(t, 14, 14.5)) });
+  S('Dsum', { z: 0 });
+  S('Dparts', { z: -40, y: L(80, 0, E.out5(P(t, 14.3, 15.4))), o: E.out(P(t, 14.3, 14.9)) });
+  $('DpartsImg').style.transform = `translateY(${-E.inOut(P(t, 15.4, 19.6)) * 320}px)`;
+  S('Dtot', { z: 160, y: L(140, 0, E.out5(P(t, 14.6, 15.6))) + Math.sin(t * 1.4) * 6, o: E.out(P(t, 14.6, 15.1)) });
+
+  // ── E: tier up (20–25)
+  const vE = vis(t, 20, 25.05, .1, .3);
+  $('E').style.opacity = vE; $('E').style.visibility = vE > 0 ? 'visible' : 'hidden';
+  const ke = E.out5(P(t, 20, 20.6));
+  S('Eh', { y: -390 + L(40, 0, ke), o: ke });
+  S('Etier', { center: true, x: L(-700, -440, E.out5(P(t, 20.2, 20.9))) - E.in(P(t, 22.25, 22.6)) * 300, y: 40, s: 1 - .05 * (P(t, 21.5, 21.6) - P(t, 21.6, 21.8)), o: E.out(P(t, 20.2, 20.7)) * (1 - E.in(P(t, 22.25, 22.6))) });
+  const sw = E.inOut(P(t, 21.7, 22.2));
+  S('Egpu', { center: true, x: L(700, 380, E.out5(P(t, 20.35, 21.05))) - E.out(P(t, 22.3, 22.8)) * 380, y: 40, s: 1 + E.out(P(t, 22.3, 22.8)) * .12, o: E.out(P(t, 20.35, 20.8)) });
+  S('En1', { y: -sw * 80, o: 1 - sw }); S('En2', { y: (1 - sw) * 80, o: sw });
+  $('Egrade').textContent = sw > .5 ? '추천 견적 6/8 등급 · 그래픽카드' : '추천 견적 5/8 등급 · 그래픽카드';
+  $('Eprice').textContent = won(L(2944480, 3686510, E.expo(P(t, 21.8, 23.0))));
+  const kbd = P(t, 22.9, 23.3);
+  S('Ebadge', { center: true, x: 260, y: 290, s: E.back(kbd), r: -4, o: clamp(kbd * 3) });
+  // 커서: 화면 밖 → tier 카드 클릭
+  const cx0 = 1500, cy0 = 1000, cx1 = 960 - 440 + 60, cy1 = 540 + 40 + 30;
+  const kcur = E.inOut(P(t, 20.7, 21.5));
+  const curOn = t > 20.6 && t < 22.6;
+  S('cursor', { x: L(cx0, cx1, kcur), y: L(cy0, cy1, kcur), o: curOn ? 1 - E.in(P(t, 22.2, 22.6)) : 0, s: 1 - .15 * (P(t, 21.5, 21.6) - P(t, 21.6, 21.8)) });
+  const kr = P(t, 21.6, 22.1);
+  S('Ering', { x: cx1 - 960, y: cy1 - 540, s: L(.3, 1.8, E.out(kr)), o: kr > 0 && kr < 1 ? 1 - kr : 0 });
+  $('Ering').style.left = '50%'; $('Ering').style.top = '50%';
+
+  // ── F: AI (25–31)
+  const vF = vis(t, 25, 31.05, .1, .3);
+  $('F').style.opacity = vF; $('F').style.visibility = vF > 0 ? 'visible' : 'hidden';
+  const kf = E.out5(P(t, 25, 25.7));
+  S('Fh', { y: L(50, 0, kf), o: kf, blur: L(10, 0, kf) });
+  S('Fchat', { y: L(200, 0, E.out5(P(t, 25.15, 26))), ry: L(-14, -6, E.out(P(t, 25.15, 26))), o: E.out(P(t, 25.15, 25.6)) });
+  const qn = Math.floor(QUESTION.length * P(t, 25.8, 26.8));
+  $('Fq').textContent = QUESTION.slice(0, qn) || ' ';
+  S('Fq', { o: t > 25.75 ? 1 : 0, y: L(20, 0, E.out(P(t, 25.75, 26))) });
+  const dotsOn = t > 26.95 && t < 27.7;
+  $('Fdots').style.display = dotsOn ? 'flex' : 'none';
+  [...$('Fdots').children].forEach((d, i) => { d.style.transform = `translateY(${-Math.max(0, Math.sin((t * 9) - i * .9)) * 8}px)`; });
+  const aShow = t >= 27.7;
+  $('Fa').style.display = aShow ? 'block' : 'none';
+  if (aShow) {
+    // 태그를 깨지 않도록 글자 단위로 자른다
+    const plain = ANSWER.replace(/<[^>]+>/g, '');
+    const n = Math.floor(plain.length * E.out(P(t, 27.7, 30.2)));
+    let out = '', c = 0;
+    for (let i = 0; i < ANSWER.length && c < n; i++) { if (ANSWER[i] === '<') { const j = ANSWER.indexOf('>', i); out += ANSWER.slice(i, j + 1); i = j; } else { out += ANSWER[i]; c++; } }
+    if ((out.match(/<strong>/g) || []).length > (out.match(/<\/strong>/g) || []).length) out += '</strong>';
+    $('Fa').innerHTML = out;
+  }
+
+  // ── G: compat (31–35)
+  const vG = vis(t, 31, 35.05, .1, .3);
+  $('G').style.opacity = vG; $('G').style.visibility = vG > 0 ? 'visible' : 'hidden';
+  const kg = E.out5(P(t, 31, 31.7));
+  S('Gh', { y: L(50, 0, kg), o: kg, blur: L(10, 0, kg) });
+  S('Glist', { y: L(160, 0, E.out5(P(t, 31.1, 31.9))), o: E.out(P(t, 31.1, 31.6)) });
+  [...$('Glist').children].forEach((row, i) => { const k = P(t, 31.75 + i * .2, 32.05 + i * .2); row.querySelector('.ok').style.transform = `scale(${E.back(k)})`; row.style.background = k > 0 ? `rgba(18,184,134,${.08 * (1 - P(t, 32.05 + i * .2, 32.6 + i * .2))})` : 'transparent'; });
+  const kok = P(t, 33.5, 33.95);
+  S('Gok', { y: L(80, 0, E.out5(kok)), s: L(.85, 1, E.back(kok)), o: E.out(kok) });
+
+  // ── H: outro (35–40)
+  const vH = vis(t, 35, 41, .1, .1);
+  $('H').style.opacity = vH; $('H').style.visibility = vH > 0 ? 'visible' : 'hidden';
+  const kh = P(t, 35.1, 35.8);
+  S('Hlogo', { center: true, y: -90, s: L(1.6, 1, E.out5(kh)), o: E.out(kh), blur: L(24, 0, E.out(kh)) });
+  const kt = P(t, 35.9, 36.5);
+  S('Htag', { center: true, y: 60 + L(30, 0, E.out(kt)), o: E.out(kt) });
+  S('Hchips', { center: true, y: 180, o: 1 });
+  [...$('Hchips').children].forEach((c, i) => { const k = P(t, 36.6 + i * .18, 37 + i * .18); S(c, { y: L(30, 0, E.out5(k)), o: E.out(k), s: L(.85, 1, E.back(k)) }); });
+};
+window.ready = Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode().catch(() => {}))]);
+render(0);
+</script>
+</body></html>

@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<link rel="stylesheet" href="/fonts/pretendard/pretendardvariable-dynamic-subset.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#f4f6f9;font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif;color:#191f28;-webkit-font-smoothing:antialiased}
+#world{position:absolute;inset:0;transform-origin:50% 50%}
+.abs{position:absolute;left:0;top:0;will-change:transform,opacity}
+.c{left:50%;top:50%}
+.scene{position:absolute;inset:0}
+#bg{position:absolute;inset:0;background:linear-gradient(180deg,#fbfcfe 0%,#f2f5fa 60%,#eaf0fb 100%)}
+.blob{position:absolute;border-radius:50%;filter:blur(140px)}
+#grid{position:absolute;inset:-200px;background-image:linear-gradient(rgba(25,40,70,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(25,40,70,.045) 1px,transparent 1px);background-size:80px 80px}
+#flash{position:absolute;inset:0;background:#dbe8ff;opacity:0;z-index:90;pointer-events:none}
+#vign{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 60%,rgba(200,212,235,.35));z-index:80;pointer-events:none}
+.grad{background:linear-gradient(90deg,#1b64da,#3182f6 45%,#7b5cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.q{font-weight:900;letter-spacing:-.045em;white-space:nowrap}
+.card{background:#fff;border-radius:28px;box-shadow:0 30px 80px rgba(40,60,110,.16),0 0 0 1px rgba(25,31,40,.05);overflow:hidden;color:#191f28}
+.card img{display:block}
+.chip{display:inline-flex;align-items:center;gap:12px;background:#fff;color:#191f28;border:1px solid #e5e8eb;box-shadow:0 10px 30px rgba(40,60,110,.1);padding:18px 30px;border-radius:999px;font-size:32px;font-weight:700;white-space:nowrap}
+.chip i{width:14px;height:14px;border-radius:50%;background:#3182f6;display:block;box-shadow:0 0 10px rgba(49,130,246,.5)}
+/* Q 헤더 */
+.qhead{display:flex;align-items:center;gap:26px}
+.qtag{font-size:34px;font-weight:900;color:#fff;background:linear-gradient(90deg,#3182f6,#7b5cff);box-shadow:0 10px 30px rgba(49,130,246,.35);padding:10px 20px;border-radius:16px}
+.qtxt{font-size:88px;font-weight:900;letter-spacing:-.045em;white-space:nowrap}
+.ans{font-size:40px;font-weight:800;letter-spacing:-.03em;white-space:nowrap;display:flex;align-items:center;gap:18px}
+.ans b{font-size:30px;color:#fff;background:#3182f6;border-radius:12px;padding:6px 14px}
+/* tier */
+.tcard{width:470px;height:280px;border-radius:30px;background:#fff;color:#191f28;padding:40px 44px;box-shadow:0 30px 80px rgba(40,60,110,.16),0 0 0 1px rgba(25,31,40,.05)}
+.tcard .l{font-size:30px;color:#6b7684;font-weight:700;display:flex;align-items:center;gap:12px}
+.tcard .l span{font-size:24px;color:#fff;background:#3182f6;border-radius:999px;padding:4px 14px}
+.tcard .v{font-size:76px;font-weight:900;letter-spacing:-.045em;margin-top:14px}
+.tcard .g{font-size:34px;color:#4e5968;font-weight:700;margin-top:6px}
+.pchip{background:#fff;color:#191f28;border-radius:20px;padding:18px 26px;font-size:30px;font-weight:700;box-shadow:0 16px 40px rgba(40,60,110,.14),0 0 0 1px rgba(25,31,40,.05);white-space:nowrap}
+.pchip small{display:block;font-size:20px;color:#3182f6;font-weight:800;margin-bottom:4px}
+/* resolution */
+.seg{display:flex;background:#fff;border:1px solid #e5e8eb;box-shadow:0 16px 40px rgba(40,60,110,.12);border-radius:24px;padding:8px;gap:8px}
+.seg div{width:180px;height:84px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:900;color:#8b95a1}
+.seg div.on{background:#3182f6;color:#fff;box-shadow:0 10px 30px rgba(49,130,246,.5)}
+.gcard{width:640px;border-radius:30px;background:#fff;color:#191f28;padding:40px 46px;box-shadow:0 30px 80px rgba(40,60,110,.16),0 0 0 1px rgba(25,31,40,.05)}
+.gcard .k{font-size:26px;color:#3182f6;font-weight:800}
+.gcard .n{font-size:72px;font-weight:900;letter-spacing:-.045em;margin-top:6px;height:88px;position:relative;overflow:hidden}
+.gcard .n span{position:absolute;left:0;top:0;white-space:nowrap}
+.gcard .p{font-size:40px;font-weight:800;color:#4e5968;margin-top:10px;font-variant-numeric:tabular-nums}
+/* tier up */
+.tier{width:600px;padding:40px 44px;border-radius:30px;background:#fff;color:#191f28;box-shadow:0 30px 80px rgba(40,60,110,.16),0 0 0 1px rgba(25,31,40,.05)}
+.tier .l{font-size:28px;color:#6b7684;font-weight:600}
+.tier .v{font-size:58px;font-weight:900;letter-spacing:-.04em;margin-top:10px}
+.tier .p{font-size:32px;font-weight:800;color:#3182f6;margin-top:10px}
+.gpu{width:720px;padding:44px 48px;border-radius:30px;background:#fff;color:#191f28;box-shadow:0 30px 80px rgba(40,60,110,.16),0 0 0 1px rgba(25,31,40,.05)}
+.gpu .k{font-size:26px;color:#3182f6;font-weight:800}
+.gpu .n{font-size:64px;font-weight:900;letter-spacing:-.045em;margin-top:8px;height:78px;overflow:hidden;position:relative}
+.gpu .n span{position:absolute;left:0;top:0;white-space:nowrap}
+.gpu .pr{display:flex;justify-content:space-between;align-items:flex-end;margin-top:34px;border-top:2px solid #eef0f3;padding-top:26px}
+.gpu .pr .t{font-size:26px;color:#6b7684;font-weight:600}
+.gpu .pr .a{font-size:64px;font-weight:900;color:#3182f6;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.badge{font-size:44px;font-weight:900;color:#fff;padding:18px 30px;border-radius:22px;background:linear-gradient(90deg,#3182f6,#7b6bff);box-shadow:0 20px 60px rgba(49,130,246,.55);white-space:nowrap}
+.ring{width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;border:6px solid #3182f6}
+/* power */
+.meter{width:1600px}
+.meter .track{position:relative;height:70px;border-radius:20px;background:#fff;border:1px solid #e5e8eb;box-shadow:0 16px 40px rgba(40,60,110,.1);overflow:visible}
+.meter .fill{position:absolute;left:0;top:0;bottom:0;border-radius:20px}
+.mk{position:absolute;top:-16px;bottom:-16px;width:6px;margin-left:-3px;border-radius:3px}
+.mlabel{position:absolute;white-space:nowrap;font-weight:800;transform:translateX(-50%)}
+.mlabel small{display:block;font-size:24px;font-weight:700;color:#6b7684}
+.mlabel span{font-size:52px;font-weight:900;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.gpusw{display:flex;align-items:center;gap:24px;font-size:56px;font-weight:900;letter-spacing:-.04em}
+.gpusw .box{background:#fff;color:#191f28;border-radius:22px;padding:18px 30px;height:104px;width:470px;position:relative;overflow:hidden;box-shadow:0 20px 50px rgba(40,60,110,.14),0 0 0 1px rgba(25,31,40,.05)}
+.gpusw .box span{position:absolute;left:30px;top:18px;white-space:nowrap}
+/* price */
+.toast{display:flex;align-items:center;gap:22px;background:#fff;color:#191f28;border-radius:26px;padding:24px 32px;box-shadow:0 24px 60px rgba(40,60,110,.16),0 0 0 1px rgba(25,31,40,.05);white-space:nowrap}
+.toast .ic{width:64px;height:64px;border-radius:18px;background:#e8f3ff;display:flex;align-items:center;justify-content:center}
+.toast .t1{font-size:22px;color:#6b7684;font-weight:700}
+.toast .t2{font-size:32px;font-weight:900;letter-spacing:-.03em}
+.toast .t2 em{font-style:normal;color:#1b64da}
+.ch{display:inline-block;will-change:transform,opacity;white-space:pre}
+.ch.g{color:#3182f6}
+.shine{overflow:hidden}
+.shine::after{content:'';position:absolute;top:-4px;bottom:-4px;left:0;width:100%;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.85) 50%,transparent 62%);transform:translateX(var(--sh,-130%));pointer-events:none;z-index:5}
+.spark{position:absolute;left:0;top:0;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%}
+#prog{display:flex;gap:10px;align-items:center}
+#prog div{height:10px;width:30px;border-radius:99px;background:rgba(25,31,40,.12)}
+#prog div.on{width:70px;background:linear-gradient(90deg,#3182f6,#7b5cff)}
+.cursor{width:48px;height:48px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
+</style></head><body>
+<div id="world">
+  <div id="bg"></div>
+  <div class="blob" id="b1" style="width:900px;height:900px;background:#5b9bff;opacity:.22"></div>
+  <div class="blob" id="b2" style="width:800px;height:800px;background:#a596ff;opacity:.2"></div>
+  <div id="grid"></div>
+
+  <!-- 0: hook -->
+  <div class="scene" id="S0">
+    <div class="abs c q" id="h0" style="font-size:44px;color:#6b7684;font-weight:700">PC 사려고 마음먹은 순간,</div>
+    <div id="hq"></div>
+    <div class="abs c q" id="h2" style="font-size:150px">이 고민, <span class="grad">한 번에.</span></div>
+  </div>
+  <!-- 1: brand -->
+  <div class="scene" id="S1">
+    <div class="abs c" id="brand" style="display:flex;align-items:center;gap:30px;font-size:132px;font-weight:900;letter-spacing:-.045em;white-space:nowrap"><img src="/favicon.svg" style="width:160px;height:160px">PC Supporter</div>
+    <div class="abs c" id="brandSub" style="font-size:44px;color:#4e5968;font-weight:700;white-space:nowrap">질문마다, <span class="grad">답을 보여드릴게요.</span></div>
+  </div>
+
+  <!-- Q 공통 헤더 (장면마다 내용 교체) -->
+  <div class="abs" id="Q" style="left:150px;top:96px"><div class="qhead"><div class="qtag" id="Qtag">Q1</div><div class="qtxt" id="Qtxt"></div></div></div>
+  <div class="abs" id="Aline" style="left:150px;top:960px"><div class="ans"><b>A</b><span id="Atxt"></span></div></div>
+
+  <!-- Q1 가성비 -->
+  <div class="scene" id="S2">
+    <div id="tiers"></div>
+    <div id="pchips"></div>
+  </div>
+  <!-- Q2 게임 -->
+  <div class="scene" id="S3">
+    <div class="abs card shine" id="gtypes" style="left:150px;top:330px;width:760px"><img src="assets/gametypes.png" style="width:760px"></div>
+    <div class="abs" id="seg" style="left:1060px;top:330px"><div class="seg"><div id="rFHD">FHD</div><div id="rQHD">QHD</div><div id="r4K">4K</div></div></div>
+    <div class="abs gcard shine" id="gcard" style="left:1060px;top:500px"><div class="k">가성비 추천 그래픽카드</div><div class="n" id="gname"></div><div class="p" id="gprice"></div></div>
+  </div>
+  <!-- Q3 업그레이드 -->
+  <div class="scene" id="S4">
+    <div class="abs c tier" id="Etier"><div class="l">↑ 한 등급 위 · RTX 5070 Ti</div><div class="v">+74만원</div><div class="p">게임 성능 +23%</div></div>
+    <div class="abs c gpu shine" id="Egpu"><div class="k" id="Egrade">추천 견적 5/8 등급 · 그래픽카드</div><div class="n"><span id="En1">RTX 5070</span><span id="En2">RTX 5070 Ti</span></div><div class="pr"><div class="t">견적 금액</div><div class="a"><span id="Eprice">2,944,480</span>원</div></div></div>
+    <div class="abs c badge" id="Ebadge">게임 성능 +23%</div>
+  </div>
+  <!-- Q4 파워 -->
+  <div class="scene" id="S5">
+    <div class="abs gpusw" id="psw" style="left:160px;top:330px"><span style="color:#6b7684;font-size:36px;font-weight:700">그래픽카드</span><div class="box"><span id="pg1">RTX 5070</span><span id="pg2">RTX 5070 Ti</span></div></div>
+    <div class="abs meter" id="meter" style="left:160px;top:700px">
+      <div class="track"><div class="fill" id="mGpu" style="background:linear-gradient(90deg,#3182f6,#5aa2ff)"></div><div class="fill" id="mRec" style="background:rgba(123,92,255,.12);border:2px dashed rgba(123,92,255,.6)"></div><div class="mk" id="mkPsu" style="background:#12b886;box-shadow:0 0 18px rgba(18,184,134,.7)"></div></div>
+      <div class="mlabel" id="lGpu" style="top:-140px"><small>그래픽카드 소비전력</small><span id="vGpu">250W</span></div>
+      <div class="mlabel" id="lRec" style="top:110px"><small>권장 파워</small><span id="vRec">650W</span></div>
+      <div class="mlabel" id="lPsu" style="top:-140px;color:#0ca678"><small style="color:#12b886">선택한 파워</small><span id="vPsu">700W</span></div>
+    </div>
+    <div class="abs card shine" id="ppow" style="left:1120px;top:290px;width:640px"><img src="assets/up-power.png" style="width:640px"></div>
+  </div>
+  <!-- Q5 가격 -->
+  <div class="scene" id="S6">
+    <div class="abs card shine" id="ptrend" style="left:150px;top:300px;width:880px"><div style="position:relative"><img src="assets/base-price-trend.png" style="width:880px"><div id="pmask" style="position:absolute;top:150px;height:390px;right:0;background:#fff"></div></div></div>
+    <div class="abs toast shine" id="toast" style="left:1120px;top:330px"><div class="ic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3182f6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div><div><div class="t1">PC Supporter · 가격 추적</div><div class="t2">RAM 가격이 <em>1,760원</em> 내렸어요</div></div></div>
+    <div class="abs" id="pchips2" style="left:1120px;top:520px;display:flex;flex-direction:column;gap:18px;align-items:flex-start"></div>
+  </div>
+  <!-- outro -->
+  <div class="scene" id="S7">
+    <div class="abs c" id="oQ" style="font-size:72px;font-weight:900;letter-spacing:-.045em;white-space:nowrap;text-align:center">PC 견적 고민은,</div>
+    <div class="abs c" id="oLogo" style="display:flex;align-items:center;gap:30px;font-size:132px;font-weight:900;letter-spacing:-.045em;white-space:nowrap"><img src="/favicon.svg" style="width:160px;height:160px">PC Supporter</div>
+    <div class="abs c" id="oChips" style="display:flex;gap:14px"></div>
+  </div>
+
+  <div id="sparks"></div>
+  <div class="abs" id="prog" style="left:1580px;top:128px"><div></div><div></div><div></div><div></div><div></div></div>
+  <svg class="abs cursor" id="cursor" viewBox="0 0 24 24"><path d="M4 2.5 L4 19.5 L8.6 15.3 L11.5 21.6 L14.4 20.3 L11.6 14.2 L17.8 14.2 Z" fill="#111827" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>
+  <div class="abs c ring" id="cring"></div>
+</div>
+<div id="vign"></div>
+<div id="flash"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const P = (t, a, b) => clamp((t - a) / (b - a));
+const E = {
+  out: (t) => 1 - Math.pow(1 - t, 3), out5: (t) => 1 - Math.pow(1 - t, 5), in: (t) => t * t * t,
+  inOut: (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+  back: (t) => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
+  expo: (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)),
+};
+const L = (a, b, k) => a + (b - a) * k;
+function S(el, o) {
+  if (typeof el === 'string') el = $(el);
+  const { o: op = 1, x = 0, y = 0, s = 1, r = 0, rx = 0, ry = 0, blur, center = false } = o;
+  el.style.opacity = op; el.style.visibility = op <= 0.001 ? 'hidden' : 'visible';
+  el.style.transform = `${center ? 'translate(-50%,-50%) ' : ''}translate(${x}px,${y}px) rotateX(${rx}deg) rotateY(${ry}deg) rotate(${r}deg) scale(${s})`;
+  if (blur !== undefined) el.style.filter = blur > 0.05 ? `blur(${blur}px)` : 'none';
+}
+const vis = (t, a, b, fi = .2, fo = .25) => Math.min(E.out(P(t, a, a + fi)), 1 - E.in(P(t, b - fo, b)));
+const scene = (id, v) => { $(id).style.opacity = v; $(id).style.visibility = v > 0 ? 'visible' : 'hidden'; };
+const won = (n) => Math.round(n).toLocaleString('en-US');
+// 글자 단위 분해 (grad 구간은 단색 강조)
+function splitChars(el, html) {
+  const tmp = document.createElement('div'); tmp.innerHTML = html; el.innerHTML = '';
+  const push = (text, g) => { for (const c of text) { const sp = document.createElement('span'); sp.className = 'ch' + (g ? ' g' : ''); sp.textContent = c === ' ' ? '\u00a0' : c; el.appendChild(sp); } };
+  tmp.childNodes.forEach((n) => push(n.textContent, n.nodeType === 1));
+}
+function animChars(el, t, t0, stagger = .022, dur = .42) {
+  [...el.children].forEach((c, i) => { const k = P(t, t0 + i * stagger, t0 + i * stagger + dur); c.style.opacity = E.out(k); c.style.transform = `translateY(${L(.55, 0, E.out5(k))}em) rotate(${L(8, 0, E.out5(k))}deg)`; c.style.filter = k < 1 ? `blur(${L(8, 0, E.out(k))}px)` : 'none'; });
+}
+function shine(el, t, t0, d = .9) { if (typeof el === 'string') el = $(el); el.style.setProperty('--sh', L(-130, 230, E.inOut(P(t, t0, t0 + d))) + '%'); }
+const SPARK_COLORS = ['#3182f6', '#7b5cff', '#ffb627', '#12b886'];
+const BURSTS = [[5.3, 1240, 520], [10.15, 905, 470], [24.45, 1220, 840], [31.4, 1455, 735], [36.85, 1190, 372], [40.75, 1560, 470]];
+const NSP = 16;
+BURSTS.forEach(() => { for (let i = 0; i < NSP; i++) { const d = document.createElement('div'); d.className = 'spark'; $('sparks').appendChild(d); } });
+function sparks(t) {
+  const els = $('sparks').children;
+  BURSTS.forEach(([t0, x, y], b) => { for (let i = 0; i < NSP; i++) { const el = els[b * NSP + i]; const k = P(t, t0, t0 + .85); if (k <= 0 || k >= 1) { el.style.opacity = 0; continue; } const ang = (i / NSP) * Math.PI * 2 + b; const dist = (90 + (i % 3) * 60) * E.out(k); el.style.background = SPARK_COLORS[(i + b) % 4]; el.style.opacity = 1 - E.in(k); el.style.transform = `translate(${x + Math.cos(ang) * dist}px,${y + Math.sin(ang) * dist + 60 * k * k}px) scale(${L(1.2, .2, k)})`; } });
+}
+
+// ── 타임라인 (120BPM, 1박 0.5s) ───────────────────────────
+// 0 hook | 6 brand | 7.5 Q1 | 14 Q2 | 20.5 Q3 | 27 Q4 | 33.5 Q5 | 40 outro | 45
+const T = { brand: 6, q1: 7.5, q2: 14, q3: 20.5, q4: 27, q5: 33.5, out: 40, end: 45 };
+const CUTS = [6, 7.5, 14, 20.5, 27, 33.5, 40];
+const QS = [
+  ['Q1', '뭘 조합해야 <span class="grad">가성비</span>지?', '예산별 3단 추천 — 가성비 조합을 자동으로'],
+  ['Q2', '이 게임, <span class="grad">돌아가긴 해?</span>', '게임과 해상도만 고르면 그래픽카드까지'],
+  ['Q3', '조금 더 <span class="grad">여유 있게</span> 하려면?', '한 등급 위 — 추가 비용과 성능 차이를 미리'],
+  ['Q4', '그래픽카드 바꾸면 <span class="grad">파워는 몇 W?</span>', '권장 파워 계산 · 파워까지 자동으로 맞춰요'],
+  ['Q5', '언제 사야 <span class="grad">제일 쌀까?</span>', '가격 기록 · 가격이 내리면 알림'],
+];
+const HOOKQ = ['뭘 조합해야 가성비지?', '이 게임, 돌아가긴 해?', '조금 더 여유 있게 하려면?', '그래픽카드 바꾸면 파워는 몇 W?', '언제 사야 제일 쌀까?'];
+const TIERS = [['저예산', '226만원', 'RTX 5060 Ti'], ['가성비', '294만원', 'RTX 5070', true], ['고성능', '467만원', 'RTX 5080']];
+const PARTS = [['CPU', '라이젠5 9600X'], ['쿨러', 'PALADIN 400'], ['메인보드', 'B650M K'], ['RAM', 'DDR5 16GB × 2'], ['그래픽카드', 'RTX 5070'], ['SSD', 'PM9A1a 1TB'], ['케이스', '잘만 N30'], ['파워', '700W 80+ 실버']];
+const RES = { FHD: ['RTX 5060 Ti', 2260000], QHD: ['RTX 5070', 2940000], '4K': ['RTX 5080', 4670000] };
+const CH5 = ['7 · 30 · 90일 가격 기록', '가격 하락 알림', '목표가 도달 알림'];
+const OUTC = ['가성비 조합 추천', '게임별 맞춤 견적', '원클릭 업그레이드', '파워 자동 계산', '가격 추적 알림', '호환성 자동 검사'];
+
+// DOM 생성
+const hq = HOOKQ.map((q, i) => { const d = document.createElement('div'); d.className = 'abs c q'; d.style.fontSize = '84px'; splitChars(d, q.replace('?', '<span class="grad">?</span>')); $('hq').appendChild(d); return d; });
+const tiers = TIERS.map(([l, v, g, rec], i) => { const d = document.createElement('div'); d.className = 'abs tcard shine'; d.style.left = (150 + i * 520) + 'px'; d.style.top = '340px'; d.innerHTML = `<div class="l">${l}${rec ? '<span>추천</span>' : ''}</div><div class="v">${v}</div><div class="g">${g}</div>`; $('tiers').appendChild(d); return d; });
+const pch = PARTS.map(([k, n], i) => { const d = document.createElement('div'); d.className = 'abs pchip'; d.style.left = (150 + (i % 4) * 400) + 'px'; d.style.top = (700 + Math.floor(i / 4) * 110) + 'px'; d.innerHTML = `<small>${k}</small>${n}`; $('pchips').appendChild(d); return d; });
+CH5.forEach((c) => { const d = document.createElement('div'); d.className = 'chip'; d.innerHTML = '<i></i>' + c; $('pchips2').appendChild(d); });
+OUTC.forEach((c) => { const d = document.createElement('div'); d.className = 'chip'; d.style.fontSize = '25px'; d.innerHTML = '<i></i>' + c; $('oChips').appendChild(d); });
+Object.entries(RES).forEach(([k, [g]]) => { const s = document.createElement('span'); s.textContent = g; s.dataset.k = k; $('gname').appendChild(s); });
+
+function cursorAt(x, y, o, press = 0) { S('cursor', { x, y, o, s: 1 - .15 * press }); }
+function ringAt(x, y, k) { S('cring', { x: x - 960, y: y - 540, s: L(.3, 1.8, E.out(k)), o: k > 0 && k < 1 ? 1 - k : 0 }); }
+
+window.render = function (t) {
+  S('b1', { x: 200 + Math.sin(t * .35) * 260, y: -200 + Math.cos(t * .27) * 180 });
+  S('b2', { x: 1100 + Math.cos(t * .3) * 260, y: 400 + Math.sin(t * .22) * 200 });
+  S('grid', { x: -(t * 18) % 80, y: -(t * 10) % 80 });
+  let flash = 0, punch = 0;
+  for (const c of CUTS) if (t >= c) { flash = Math.max(flash, (1 - E.out(P(t, c, c + .35))) * .18); punch = Math.max(punch, 1 - E.out(P(t, c, c + .6))); }
+  $('flash').style.opacity = flash;
+  $('world').style.transform = `scale(${1 + punch * .05})`;
+  $('world').style.opacity = 1 - E.in(P(t, 44.2, 45));
+  let cur = null, ring = null;
+  const sceneT = (id, a, b) => { const v = vis(t, a, b + .05, .1, .25); scene(id, v); const ki = E.out5(P(t, a, a + .55)), ko = E.in(P(t, b - .3, b)); const push = clamp((t - a) / (b - a)) * .035; $(id).style.transform = `translateX(${L(110, 0, ki) + L(0, -110, ko)}px) scale(${1 + push - ko * .04})`; const bl = (1 - ki) * 10 + ko * 10; $(id).style.filter = bl > .1 ? `blur(${bl}px)` : 'none'; };
+
+  // ── S0 hook
+  scene('S0', vis(t, 0, T.brand + .05, .1, .3));
+  const k0 = P(t, 0.1, 0.6);
+  S('h0', { center: true, y: -40 + L(30, 0, E.out(k0)) - E.inOut(P(t, 1.0, 1.4)) * 360, o: E.out(k0) * (1 - E.in(P(t, 1.0, 1.4)) * .6) * (1 - P(t, 4.9, 5.2)), s: 1 });
+  hq.forEach((el, i) => {
+    const a = 1.0 + i * 0.8;
+    const kin = P(t, a, a + .3);
+    let rank = 0; for (let j = i + 1; j < hq.length; j++) rank += E.inOut(P(t, 1.0 + j * .8, 1.0 + j * .8 + .35));
+    const out = E.in(P(t, 4.95, 5.3));
+    S(el, { center: true, y: 220 - rank * 125 + L(70, 0, E.out5(kin)), s: L(1.4, 1, E.out5(kin)) * (1 - rank * .07) * (1 - out * .3), o: E.out(kin) * Math.max(.18, 1 - rank * .2) * (1 - out), blur: L(12, 0, E.out(kin)) + rank * 1.3 + out * 12 });
+  });
+  hq.forEach((el, i) => animChars(el, t, 1.0 + i * .8, .018, .35));
+  const k2 = P(t, 5.2, 5.55);
+  S('h2', { center: true, s: L(2, 1, E.out5(k2)), o: E.out(k2) * (1 - E.in(P(t, 5.85, 6.05))), blur: L(20, 0, E.out(k2)) });
+
+  // ── S1 brand
+  scene('S1', vis(t, T.brand, T.q1 + .05, .05, .25));
+  const kb = P(t, 6.0, 6.6);
+  S('brand', { center: true, y: -50, s: L(1.5, 1, E.out5(kb)), o: E.out(kb), blur: L(20, 0, E.out(kb)) });
+  const kbs = P(t, 6.5, 6.9);
+  S('brandSub', { center: true, y: 90 + L(30, 0, E.out(kbs)), o: E.out(kbs) });
+
+  // ── Q 헤더 / A 라인
+  const qi = t < T.q2 ? 0 : t < T.q3 ? 1 : t < T.q4 ? 2 : t < T.q5 ? 3 : 4;
+  const qa = [T.q1, T.q2, T.q3, T.q4, T.q5][qi], qb = qa + 6.5;
+  const inQ = t >= T.q1 && t < T.out;
+  $('Qtag').textContent = QS[qi][0]; if ($('Qtxt').dataset.i !== String(qi)) { splitChars($('Qtxt'), QS[qi][1]); $('Qtxt').dataset.i = qi; $('Atxt').textContent = QS[qi][2]; }
+  const kq = P(t, qa, qa + .45), kqo = E.in(P(t, qb - .25, qb));
+  // 질문은 처음엔 크게 가운데 → 위로 올라가며 작아짐
+  const lift = E.inOut(P(t, qa + 1.0, qa + 1.6));
+  S('Q', { x: L(0, 0, lift), y: L(330, 0, lift) + L(50, 0, E.out5(kq)), s: L(1.25, 1, lift) * L(1.3, 1, E.out5(kq)), o: inQ ? E.out(kq) * (1 - kqo) : 0, blur: L(14, 0, E.out(kq)) });
+  $('Q').style.transformOrigin = '0 0';
+  animChars($('Qtxt'), t, qa + .05, .028, .45);
+  [...$('prog').children].forEach((d, i) => d.classList.toggle('on', i === qi));
+  S('prog', { o: inQ ? E.out(P(t, T.q1 + 1.0, T.q1 + 1.5)) * (1 - E.in(P(t, T.out - .3, T.out))) : 0 });
+  const ka = P(t, qa + 3.2, qa + 3.6);
+  S('Aline', { x: L(-30, 0, E.out5(ka)), o: inQ ? E.out(ka) * (1 - kqo) : 0 });
+
+  // ── Q1 가성비 (7.5–14)
+  sceneT('S2', T.q1, T.q2);
+  tiers.forEach((el, i) => {
+    const k = P(t, T.q1 + 1.4 + i * .15, T.q1 + 1.9 + i * .15);
+    const pick = E.out5(P(t, T.q1 + 2.6, T.q1 + 3.0));
+    const rec = i === 1;
+    const collapse = E.inOut(P(t, T.q1 + 3.6, T.q1 + 4.2));
+    S(el, { y: L(120, 0, E.out5(k)) - (rec ? collapse * 0 : 0), s: (rec ? 1 + pick * .1 : 1 - pick * .06), o: E.out(k) * (rec ? 1 : 1 - pick * .55) * (rec ? 1 : 1 - collapse * .3) });
+    el.style.boxShadow = rec ? `0 40px 100px rgba(0,0,0,.5), 0 0 0 ${6 * pick}px #3182f6, 0 0 ${80 * pick}px rgba(49,130,246,.6)` : '0 40px 100px rgba(0,0,0,.5)';
+  });
+  if (t > T.q1 + 2.1 && t < T.q1 + 3.2) { cur = [L(1250, 150 + 520 + 300, E.inOut(P(t, T.q1 + 2.1, T.q1 + 2.55))), L(1000, 520, E.inOut(P(t, T.q1 + 2.1, T.q1 + 2.55))), 1 - E.in(P(t, T.q1 + 2.9, T.q1 + 3.2)), P(t, T.q1 + 2.55, T.q1 + 2.65) - P(t, T.q1 + 2.65, T.q1 + 2.85)]; ring = [150 + 520 + 300, 520, P(t, T.q1 + 2.6, T.q1 + 3.1)]; }
+  pch.forEach((el, i) => { const k = P(t, T.q1 + 3.8 + i * .12, T.q1 + 4.15 + i * .12); S(el, { y: L(40, 0, E.out5(k)), s: L(.8, 1, E.back(k)), o: E.out(k) }); });
+
+  // ── Q2 게임 (14–20.5)
+  sceneT('S3', T.q2, T.q3);
+  const kg = P(t, T.q2 + 1.3, T.q2 + 1.9);
+  S('gtypes', { x: L(-80, 0, E.out5(kg)), ry: L(12, 4, E.out5(kg)), o: E.out(kg) });
+  $('gtypes').style.transformOrigin = '100% 50%';
+  S('seg', { y: L(40, 0, E.out5(P(t, T.q2 + 1.6, T.q2 + 2.1))), o: E.out(P(t, T.q2 + 1.6, T.q2 + 2.0)) });
+  S('gcard', { y: L(60, 0, E.out5(P(t, T.q2 + 1.8, T.q2 + 2.4))), o: E.out(P(t, T.q2 + 1.8, T.q2 + 2.2)) });
+  const order = [['FHD', T.q2 + 2.4], ['4K', T.q2 + 3.4], ['QHD', T.q2 + 4.4]];
+  let curRes = 'FHD', prevRes = 'FHD', since = 9;
+  order.forEach(([k, at], i) => { if (t >= at) { prevRes = curRes; curRes = k; since = t - at; } });
+  ['FHD', 'QHD', '4K'].forEach((k) => $('r' + k).classList.toggle('on', k === curRes));
+  const sw = E.out5(clamp(since / .35));
+  [...$('gname').children].forEach((s) => { const k = s.dataset.k; S(s, { y: k === curRes ? L(80, 0, sw) : k === prevRes && k !== curRes ? -80 * sw : 80, o: k === curRes ? sw : k === prevRes && k !== curRes ? 1 - sw : 0 }); });
+  const pv = L(RES[prevRes][1], RES[curRes][1], E.expo(clamp(since / .6)));
+  $('gprice').textContent = '예상 견적 ' + won(Math.round(pv / 10000)) + '만원';
+  const segX = { FHD: 1060 + 8 + 90, QHD: 1060 + 8 + 188 + 90, '4K': 1060 + 8 + 376 + 90 };
+  order.forEach(([k, at], i) => { const a0 = at - .55; if (t > a0 && t < at + .35) { const from = i === 0 ? [1500, 1000] : [segX[order[i - 1][0]], 380]; const kk = E.inOut(P(t, a0, at - .05)); cur = [L(from[0], segX[k], kk), L(from[1], 380, kk), 1, P(t, at - .05, at) - P(t, at, at + .15)]; ring = [segX[k], 372, P(t, at, at + .45)]; } });
+  if (t >= T.q2 + 4.75 && t < T.q2 + 5.2) cur = [segX.QHD, 380, 1 - P(t, T.q2 + 4.75, T.q2 + 5.1), 0];
+
+  // ── Q3 업그레이드 (20.5–27)
+  sceneT('S4', T.q3, T.q4);
+  const o3 = T.q3 + 1.0; // 기존 E 장면을 이 시점 기준으로
+  S('Etier', { center: true, x: L(-700, -440, E.out5(P(t, o3 + .2, o3 + .9))) - E.in(P(t, o3 + 2.25, o3 + 2.6)) * 300, y: 60, s: 1 - .05 * (P(t, o3 + 1.5, o3 + 1.6) - P(t, o3 + 1.6, o3 + 1.8)), o: E.out(P(t, o3 + .2, o3 + .7)) * (1 - E.in(P(t, o3 + 2.25, o3 + 2.6))) });
+  const swE = E.inOut(P(t, o3 + 1.7, o3 + 2.2));
+  S('Egpu', { center: true, x: L(700, 380, E.out5(P(t, o3 + .35, o3 + 1.05))) - E.out(P(t, o3 + 2.3, o3 + 2.8)) * 380, y: 60, s: 1 + E.out(P(t, o3 + 2.3, o3 + 2.8)) * .1, o: E.out(P(t, o3 + .35, o3 + .8)) });
+  S('En1', { y: -swE * 80, o: 1 - swE }); S('En2', { y: (1 - swE) * 80, o: swE });
+  $('Egrade').textContent = swE > .5 ? '추천 견적 6/8 등급 · 그래픽카드' : '추천 견적 5/8 등급 · 그래픽카드';
+  $('Eprice').textContent = won(L(2944480, 3686510, E.expo(P(t, o3 + 1.8, o3 + 3.0))));
+  const kbd = P(t, o3 + 2.9, o3 + 3.3);
+  S('Ebadge', { center: true, x: 260, y: 300, s: E.back(kbd), r: -4, o: clamp(kbd * 3) });
+  if (t > o3 + .6 && t < o3 + 2.6) { const kc = E.inOut(P(t, o3 + .7, o3 + 1.5)); cur = [L(1500, 960 - 440 + 60, kc), L(1000, 540 + 60 + 30, kc), 1 - E.in(P(t, o3 + 2.2, o3 + 2.6)), P(t, o3 + 1.5, o3 + 1.6) - P(t, o3 + 1.6, o3 + 1.8)]; ring = [960 - 440 + 60, 540 + 60 + 30, P(t, o3 + 1.6, o3 + 2.1)]; }
+
+  // ── Q4 파워 (27–33.5)
+  scene('S6', 0);
+  sceneT('S5', T.q4, T.q5);
+  const o4 = T.q4 + 1.2;
+  S('psw', { y: L(40, 0, E.out5(P(t, o4, o4 + .5))), o: E.out(P(t, o4, o4 + .4)) * (1 - E.in(P(t, o4 + 3.3, o4 + 3.6)) * 0) });
+  const up = E.inOut(P(t, o4 + 1.9, o4 + 2.3));
+  S('pg1', { y: -up * 90, o: 1 - up }); S('pg2', { y: (1 - up) * 90, o: up });
+  const kmIn = E.out5(P(t, o4 + .2, o4 + 1.0));
+  const MAXW = 1000, W = 1600;
+  const gpuW = L(250, 300, E.inOut(P(t, o4 + 2.1, o4 + 2.6))) * kmIn;
+  const recW = L(650, 750, E.inOut(P(t, o4 + 2.35, o4 + 2.85))) * kmIn;
+  const psuW = L(700, 800, E.out5(P(t, o4 + 2.75, o4 + 3.25)));
+  S('meter', { o: E.out(P(t, o4 + .1, o4 + .5)), y: L(40, 0, E.out5(P(t, o4 + .1, o4 + .6))) });
+  $('mGpu').style.width = (gpuW / MAXW * W) + 'px';
+  $('mRec').style.width = (recW / MAXW * W) + 'px';
+  $('mkPsu').style.left = (psuW / MAXW * W) + 'px';
+  S('mkPsu', { o: E.out(P(t, o4 + .6, o4 + 1.0)), s: 1 + (P(t, o4 + 2.75, o4 + 2.9) - P(t, o4 + 2.9, o4 + 3.25)) * .6 });
+  $('lGpu').style.left = (gpuW / MAXW * W) + 'px'; $('vGpu').textContent = Math.round(gpuW) + 'W';
+  $('lRec').style.left = (recW / MAXW * W) + 'px'; $('vRec').textContent = Math.round(recW) + 'W';
+  $('lPsu').style.left = (psuW / MAXW * W) + 'px'; $('vPsu').textContent = Math.round(psuW / 10) * 10 + 'W';
+  S('lGpu', { o: E.out(P(t, o4 + .5, o4 + .9)) }); S('lRec', { o: E.out(P(t, o4 + .6, o4 + 1.0)) }); S('lPsu', { o: E.out(P(t, o4 + .7, o4 + 1.1)) });
+  $('lGpu').style.transform += ' translateX(-50%)'; $('lRec').style.transform += ' translateX(-50%)'; $('lPsu').style.transform += ' translateX(-50%)';
+  const kpp = P(t, o4 + 3.4, o4 + 3.9);
+  S('ppow', { x: L(80, 0, E.out5(kpp)), o: E.out(kpp), s: L(.9, 1, E.out5(kpp)) });
+
+  // ── Q5 가격 (33.5–40)
+  sceneT('S6', T.q5, T.out);
+  const o5 = T.q5 + 1.3;
+  const kt = P(t, o5, o5 + .6);
+  S('ptrend', { y: L(80, 0, E.out5(kt)), ry: L(10, 4, E.out5(kt)), o: E.out(kt) });
+  $('ptrend').style.transformOrigin = '0 50%';
+  const wipe = E.inOut(P(t, o5 + .4, o5 + 1.8));
+  $('pmask').style.left = (40 + wipe * 800) + 'px';
+  const kto = P(t, o5 + 2.0, o5 + 2.4);
+  S('toast', { y: L(-60, 0, E.out5(kto)), s: L(.85, 1, E.back(kto)), o: E.out(kto) });
+  [...$('pchips2').children].forEach((c, i) => { const k = P(t, o5 + 2.6 + i * .25, o5 + 3.0 + i * .25); S(c, { x: L(-40, 0, E.out5(k)), o: E.out(k) }); });
+
+  // ── outro (40–45)
+  scene('S7', vis(t, T.out, 46, .1, .1));
+  const ko = P(t, 40.05, 40.5);
+  S('oQ', { center: true, y: -170 + L(30, 0, E.out(ko)), o: E.out(ko) });
+  const kl = P(t, 40.6, 41.2);
+  S('oLogo', { center: true, y: -10, s: L(1.6, 1, E.out5(kl)), o: E.out(kl), blur: L(24, 0, E.out(kl)) });
+  S('oChips', { center: true, y: 160 });
+  [...$('oChips').children].forEach((c, i) => { const k = P(t, 41.4 + i * .15, 41.8 + i * .15); S(c, { y: L(30, 0, E.out5(k)), o: E.out(k), s: L(.85, 1, E.back(k)) }); });
+
+  tiers.forEach((el, i) => shine(el, t, i === 1 ? 10.1 : 99));
+  shine('gtypes', t, 15.4); shine('gcard', t, [16.4, 17.4, 18.4].filter((x) => t >= x).pop() ?? 99, .7);
+  shine('Egpu', t, 23.3); shine('ppow', t, 31.7); shine('ptrend', t, 36.3); shine('toast', t, 36.9);
+  sparks(t);
+  // 커서
+  if (cur) cursorAt(cur[0], cur[1], cur[2], Math.max(0, cur[3] || 0)); else S('cursor', { o: 0 });
+  if (ring) ringAt(ring[0], ring[1], ring[2]); else S('cring', { o: 0 });
+};
+window.ready = Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode().catch(() => {}))]);
+render(0);
+</script>
+</body></html>
