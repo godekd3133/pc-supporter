@@ -147,14 +147,32 @@ type DisplayPerformanceMetrics = Pick<BuildPerformanceReport, "gamingIndex" | "f
   cpuSource?: string | { url: string };
 };
 
+/** 상대 지수를 등급으로 읽는다. 기준 모델 = 100%(게임: RTX 5060 Ti 16GB QHD, CPU: Cinebench R23 i5-13600K/14600K). */
+type PerformanceGrade = { label: string; tone: "top" | "high" | "mid" | "entry" };
+function gradeFor(value: number, [top, high, mid]: readonly [number, number, number]): PerformanceGrade {
+  if (value >= top) return { label: "최상급", tone: "top" };
+  if (value >= high) return { label: "상급", tone: "high" };
+  if (value >= mid) return { label: "중급", tone: "mid" };
+  return { label: "입문급", tone: "entry" };
+}
+const GAMING_GRADE_CUTS = [160, 115, 80] as const;
+const SINGLE_CORE_GRADE_CUTS = [115, 95, 75] as const;
+const MULTI_CORE_GRADE_CUTS = [140, 95, 60] as const;
+const formatPercent = (value: number) => `${Number.isInteger(value) ? value : value.toFixed(1)}%`;
+
 export function PerformanceIndexMetricsPanel({ report }: { report: DisplayPerformanceMetrics; hasGpu: boolean }) {
+  const percentMetric = (key: string, label: string, value: number | undefined, cuts: readonly [number, number, number], basis: string) => {
+    if (value === undefined) return { key, label, grade: undefined, value: "자료 없음", basis: undefined };
+    const grade = gradeFor(value, cuts);
+    return { key, label, grade, value: grade.label, basis: `${formatPercent(value)} (${basis})` };
+  };
   const metrics = [
-    { key: "gaming", label: "게임 성능", value: report.gamingIndex === undefined ? "자료 없음" : `${report.gamingIndex}%` },
-    { key: "frame-stability", label: "프레임 안정성", value: report.frameStability === undefined ? "자료 없음" : FRAME_STABILITY_LABELS[report.frameStability] },
-    { key: "single-core", label: "싱글코어 성능", value: report.singleCorePercent === undefined ? "자료 없음" : `${report.singleCorePercent}%` },
-    { key: "multi-core", label: "멀티코어 성능", value: report.multiCorePercent === undefined ? "자료 없음" : `${report.multiCorePercent}%` }
+    percentMetric("gaming", "게임 성능", report.gamingIndex, GAMING_GRADE_CUTS, "RTX 5060 Ti=100"),
+    { key: "frame-stability", label: "프레임 안정성", grade: undefined, value: report.frameStability === undefined ? "자료 없음" : FRAME_STABILITY_LABELS[report.frameStability], basis: report.frameStability === undefined ? undefined : "캐시·코어 기준" },
+    percentMetric("single-core", "싱글코어 성능", report.singleCorePercent, SINGLE_CORE_GRADE_CUTS, "i5-13600K=100"),
+    percentMetric("multi-core", "멀티코어 성능", report.multiCorePercent, MULTI_CORE_GRADE_CUTS, "i5-14600K=100")
   ];
-  return <section className="performance-index-panel" data-testid="performance-index-panel" aria-label="게임/CPU 성능 비교"><div className="performance-index-grid">{metrics.map((metric) => <div className="performance-index-item" key={metric.key}><span className="performance-index-item-label">{metric.label}</span><strong>{metric.value}</strong></div>)}</div></section>;
+  return <section className="performance-index-panel" data-testid="performance-index-panel" aria-label="게임/CPU 성능 등급"><div className="performance-index-grid">{metrics.map((metric) => <div className={`performance-index-item${metric.grade ? ` grade-${metric.grade.tone}` : ""}`} key={metric.key}><span className="performance-index-item-label">{metric.label}</span><strong>{metric.value}</strong>{metric.basis && <span className="performance-index-item-basis">{metric.basis}</span>}</div>)}</div></section>;
 }
 
 export function PerformanceIndexPanel({ build, partMap }: { build: BuildSelection; partMap: ReadonlyMap<string, Part> }) {

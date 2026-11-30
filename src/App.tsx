@@ -4,6 +4,7 @@ import { usePersistToLocalStorage, useStorageKeyListener } from "./hooks/use-loc
 import "./mobile-navigation.css";
 import "./motion.css";
 import { installButtonRipple, useMotionChoreography, withViewTransition } from "./motion";
+import { lazyWithFullStyles, ensureFullStyles } from "./full-styles";
 import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
 import type { IconType } from "react-icons";
 import {
@@ -259,42 +260,42 @@ import { readSavedBuildOwnerTokens, writeSavedBuildOwnerTokens, rememberSavedBui
 import { ALTERNATIVE_COMPARISON_LOCAL_SHARES_STORAGE_KEY, BUDGET_LADDER_LOCAL_SHARES_STORAGE_KEY, hasStoredOwnerCredentials, initializeOwnerSession, hasOwnerSessionResource, markOwnerSessionResource, ownerCredentialAvailable, ownerRequestOptions, ownerSessionCreateOptions, ownerSessionModeSupported, ownerSessionResourcesSnapshot, OWNER_SESSION_STORAGE_KEYS, removeOwnerSessionResource, retryOwnerSessionMigration, subscribeOwnerSessionResources, SAVED_BUILD_VERSION_LOCAL_SHARES_STORAGE_KEY, SAVED_WATCHLIST_LINK_STORAGE_KEY, SAVED_WATCHLIST_OWNER_TOKENS_STORAGE_KEY } from "./owner-session";
 
 
-const PriceWatchlistView = lazy(() => import("./PriceWatchlistView").then((module) => ({ default: module.PriceWatchlistView })));
-const LazyBuildWorkspaceView = lazy(() => import("./BuildWorkspaceView").then((module) => ({ default: module.BuildWorkspaceView })));
-const PartPicker = lazy(() => import("./PartPicker").then((module) => ({ default: module.PartPicker })));
-const ResultFindingCard = lazy(() => import("./ResultFindings").then((module) => ({ default: module.ResultFindingCard })));
-const AdminView = lazy(() => import("./AdminView").then((module) => ({ default: module.AdminView })));
-const LazyRepairPlanComparisonPanel = lazy(() => import("./RepairPlanComparison").then((module) => ({ default: module.RepairPlanComparisonPanel })));
-const LazyRepairPlanSummaryTable = lazy(() => import("./RepairPlanSummary").then((module) => ({ default: module.RepairPlanSummaryTable })));
-const LazyRecommendationSearchNotice = lazy(() => import("./RecommendationSearchNotice").then((module) => ({ default: module.RecommendationSearchNotice })));
+const PriceWatchlistView = lazyWithFullStyles(() => import("./PriceWatchlistView").then((module) => ({ default: module.PriceWatchlistView })));
+const LazyBuildWorkspaceView = lazyWithFullStyles(() => import("./BuildWorkspaceView").then((module) => ({ default: module.BuildWorkspaceView })));
+const PartPicker = lazyWithFullStyles(() => import("./PartPicker").then((module) => ({ default: module.PartPicker })));
+const ResultFindingCard = lazyWithFullStyles(() => import("./ResultFindings").then((module) => ({ default: module.ResultFindingCard })));
+const AdminView = lazyWithFullStyles(() => import("./AdminView").then((module) => ({ default: module.AdminView })));
+const LazyRepairPlanComparisonPanel = lazyWithFullStyles(() => import("./RepairPlanComparison").then((module) => ({ default: module.RepairPlanComparisonPanel })));
+const LazyRepairPlanSummaryTable = lazyWithFullStyles(() => import("./RepairPlanSummary").then((module) => ({ default: module.RepairPlanSummaryTable })));
+const LazyRecommendationSearchNotice = lazyWithFullStyles(() => import("./RecommendationSearchNotice").then((module) => ({ default: module.RecommendationSearchNotice })));
 const LazyAppHeader = lazy(() => import("./AppHeader").then((module) => ({ default: module.AppHeader })).catch(() => ({ default: AppHeaderLoadingFallback })));
-const LazyCatalogView = lazy(() => import("./CatalogView").then((module) => ({ default: module.CatalogView })));
-const LazyCandidateScenarioComparisonPanel = lazy(() => import("./CandidateScenarioComparison").then((module) => ({ default: module.CandidateScenarioComparisonPanel })));
-const LazySavedBuildPriorityPanel = lazy(() => import("./SavedBuildInsights").then((module) => ({ default: module.SavedBuildPriorityPanel })));
-const LazySavedBuildVersionPanel = lazy(() => import("./SavedBuildInsights").then((module) => ({ default: module.SavedBuildVersionPanel })));
-const LazyPurchaseChecklistPanel = lazy(() => import("./PurchaseChecklist").then((module) => ({ default: module.PurchaseChecklistPanel })));
-const LazyPurchaseListPanel = lazy(() => import("./PurchaseListPanel").then((module) => ({ default: module.PurchaseListPanel })));
-const LazySavedBuildPurchaseProgressComparison = lazy(() => import("./SavedBuildPurchaseProgressComparison").then((module) => ({ default: module.SavedBuildPurchaseProgressComparison })));
-const LazySavedBuildPurchasePriceHistoryComparison = lazy(() => import("./SavedBuildPurchasePriceHistoryComparison").then((module) => ({ default: module.SavedBuildPurchasePriceHistoryComparison })));
-const LazySavedBuildPurchasePriceHistoryPanel = lazy(() => import("./SavedBuildPurchasePriceHistoryPanel").then((module) => ({ default: module.SavedBuildPurchasePriceHistoryPanel })));
-const LazyPurchaseReadinessPanel = lazy(() => import("./PurchaseReadinessPanel").then((module) => ({ default: module.PurchaseReadinessPanel })));
-const LazyAccessoryCartPanel = lazy(() => import("./AccessoryCartPanel").then((module) => ({ default: module.AccessoryCartPanel })));
-const LazyGpuFitSummaryPanel = lazy(() => import("./GpuFitSummaryPanel").then((module) => ({ default: module.GpuFitSummaryPanel })));
-const LazyBuildConnectivityPanel = lazy(() => import("./BuildConnectivityPanel").then((module) => ({ default: module.BuildConnectivityPanel })));
-const LazyBuildResourceSummaryPanel = lazy(() => import("./BuildResourceSummaryPanel").then((module) => ({ default: module.BuildResourceSummaryPanel })));
-const LazyBuildActionCenterPanel = lazy(() => import("./BuildActionCenter").then((module) => ({ default: module.BuildActionCenterPanel })));
-const LazyAssemblyPlanPanel = lazy(() => import("./AssemblyPlanPanel").then((module) => ({ default: module.AssemblyPlanPanel })));
-const LazyAssemblyVerificationPanel = lazy(() => import("./AssemblyVerificationPanel").then((module) => ({ default: module.AssemblyVerificationPanel })));
-const LazyUpgradeBundleScenarioPreviewPanel = lazy(() => import("./UpgradeBundleScenarioPreview").then((module) => ({ default: module.UpgradeBundleScenarioPreviewPanel })));
-const LazyUpgradeBundlePanel = lazy(() => import("./UpgradeBundlePanel").then((module) => ({ default: module.UpgradeBundlePanel })));
-const LazySharedBudgetLadderView = lazy(() => import("./SharedBudgetLadderView").then((module) => ({ default: module.SharedBudgetLadderView })));
-const LazySharedGeneratorVariantsView = lazy(() => import("./SharedGeneratorVariantsView").then((module) => ({ default: module.SharedGeneratorVariantsView })));
+const LazyCatalogView = lazyWithFullStyles(() => import("./CatalogView").then((module) => ({ default: module.CatalogView })));
+const LazyCandidateScenarioComparisonPanel = lazyWithFullStyles(() => import("./CandidateScenarioComparison").then((module) => ({ default: module.CandidateScenarioComparisonPanel })));
+const LazySavedBuildPriorityPanel = lazyWithFullStyles(() => import("./SavedBuildInsights").then((module) => ({ default: module.SavedBuildPriorityPanel })));
+const LazySavedBuildVersionPanel = lazyWithFullStyles(() => import("./SavedBuildInsights").then((module) => ({ default: module.SavedBuildVersionPanel })));
+const LazyPurchaseChecklistPanel = lazyWithFullStyles(() => import("./PurchaseChecklist").then((module) => ({ default: module.PurchaseChecklistPanel })));
+const LazyPurchaseListPanel = lazyWithFullStyles(() => import("./PurchaseListPanel").then((module) => ({ default: module.PurchaseListPanel })));
+const LazySavedBuildPurchaseProgressComparison = lazyWithFullStyles(() => import("./SavedBuildPurchaseProgressComparison").then((module) => ({ default: module.SavedBuildPurchaseProgressComparison })));
+const LazySavedBuildPurchasePriceHistoryComparison = lazyWithFullStyles(() => import("./SavedBuildPurchasePriceHistoryComparison").then((module) => ({ default: module.SavedBuildPurchasePriceHistoryComparison })));
+const LazySavedBuildPurchasePriceHistoryPanel = lazyWithFullStyles(() => import("./SavedBuildPurchasePriceHistoryPanel").then((module) => ({ default: module.SavedBuildPurchasePriceHistoryPanel })));
+const LazyPurchaseReadinessPanel = lazyWithFullStyles(() => import("./PurchaseReadinessPanel").then((module) => ({ default: module.PurchaseReadinessPanel })));
+const LazyAccessoryCartPanel = lazyWithFullStyles(() => import("./AccessoryCartPanel").then((module) => ({ default: module.AccessoryCartPanel })));
+const LazyGpuFitSummaryPanel = lazyWithFullStyles(() => import("./GpuFitSummaryPanel").then((module) => ({ default: module.GpuFitSummaryPanel })));
+const LazyBuildConnectivityPanel = lazyWithFullStyles(() => import("./BuildConnectivityPanel").then((module) => ({ default: module.BuildConnectivityPanel })));
+const LazyBuildResourceSummaryPanel = lazyWithFullStyles(() => import("./BuildResourceSummaryPanel").then((module) => ({ default: module.BuildResourceSummaryPanel })));
+const LazyBuildActionCenterPanel = lazyWithFullStyles(() => import("./BuildActionCenter").then((module) => ({ default: module.BuildActionCenterPanel })));
+const LazyAssemblyPlanPanel = lazyWithFullStyles(() => import("./AssemblyPlanPanel").then((module) => ({ default: module.AssemblyPlanPanel })));
+const LazyAssemblyVerificationPanel = lazyWithFullStyles(() => import("./AssemblyVerificationPanel").then((module) => ({ default: module.AssemblyVerificationPanel })));
+const LazyUpgradeBundleScenarioPreviewPanel = lazyWithFullStyles(() => import("./UpgradeBundleScenarioPreview").then((module) => ({ default: module.UpgradeBundleScenarioPreviewPanel })));
+const LazyUpgradeBundlePanel = lazyWithFullStyles(() => import("./UpgradeBundlePanel").then((module) => ({ default: module.UpgradeBundlePanel })));
+const LazySharedBudgetLadderView = lazyWithFullStyles(() => import("./SharedBudgetLadderView").then((module) => ({ default: module.SharedBudgetLadderView })));
+const LazySharedGeneratorVariantsView = lazyWithFullStyles(() => import("./SharedGeneratorVariantsView").then((module) => ({ default: module.SharedGeneratorVariantsView })));
 const LazyHomeView = lazy(() => import("./HomeView").then((module) => ({ default: module.HomeView })));
-const LazySaveBuildDialog = lazy(() => import("./SavedBuildDialogs").then((module) => ({ default: module.SaveBuildDialog })));
-const LazyEditSavedBuildMetadataDialog = lazy(() => import("./SavedBuildDialogs").then((module) => ({ default: module.EditSavedBuildMetadataDialog })));
-const LazyRecoveryCodeDialog = lazy(() => import("./SavedBuildDialogs").then((module) => ({ default: module.RecoveryCodeDialog })));
-const LazyRecoverOwnershipDialog = lazy(() => import("./SavedBuildDialogs").then((module) => ({ default: module.RecoverOwnershipDialog })));
-const LazyHistoryView = lazy(() => import("./HistoryView").then((module) => ({ default: module.HistoryView })));
+const LazySaveBuildDialog = lazyWithFullStyles(() => import("./SavedBuildDialogs").then((module) => ({ default: module.SaveBuildDialog })));
+const LazyEditSavedBuildMetadataDialog = lazyWithFullStyles(() => import("./SavedBuildDialogs").then((module) => ({ default: module.EditSavedBuildMetadataDialog })));
+const LazyRecoveryCodeDialog = lazyWithFullStyles(() => import("./SavedBuildDialogs").then((module) => ({ default: module.RecoveryCodeDialog })));
+const LazyRecoverOwnershipDialog = lazyWithFullStyles(() => import("./SavedBuildDialogs").then((module) => ({ default: module.RecoverOwnershipDialog })));
+const LazyHistoryView = lazyWithFullStyles(() => import("./HistoryView").then((module) => ({ default: module.HistoryView })));
 const ACTIVE_SAMPLE_STORAGE_KEY = "pc-supporter-active-sample";
 
 function readActiveSampleContext(): ActiveSampleContext | null {
@@ -318,20 +319,20 @@ function writeActiveSampleContext(context: ActiveSampleContext | null) {
   }
 }
 
-const LazyQuoteOnboardingView = lazy(() => import("./QuoteOnboardingView").then((module) => ({ default: module.QuoteOnboardingView })));
+const LazyQuoteOnboardingView = lazyWithFullStyles(() => import("./QuoteOnboardingView").then((module) => ({ default: module.QuoteOnboardingView })));
 function flyToQuoteFrom(trigger: Element | null) {
   void import("./quote-fly").then((module) => module.flyToQuote(trigger)).catch(() => undefined);
 }
 
-const LazyAccessoryView = lazy(() => import("./AccessoryView").then((module) => ({ default: module.AccessoryView })));
-const LazyHomeSavedBuildVersionSharePanel = lazy(() => import("./HomeSavedBuildVersionSharePanel").then((module) => ({ default: module.HomeSavedBuildVersionSharePanel })));
-const LazySharedAlternativeComparisonView = lazy(() => import("./SharedAlternativeComparisonView").then((module) => ({ default: module.SharedAlternativeComparisonView })));
-const LazySharedSavedBuildVersionView = lazy(() => import("./SharedSavedBuildVersionView").then((module) => ({ default: module.SharedSavedBuildVersionView })));
-const LazySharedWatchlistView = lazy(() => import("./SharedWatchlistView").then((module) => ({ default: module.SharedWatchlistView })));
-const LazyResultQuickNav = lazy(() => import("./ResultQuickNav").then((module) => ({ default: module.ResultQuickNav })));
-const LazyResultView = lazy(() => import("./ResultView").then((module) => ({ default: module.ResultView })));
-const LazySavedBuildRecheckDiffPanel = lazy(() => import("./SavedBuildRecheckDiffPanel").then((module) => ({ default: module.SavedBuildRecheckDiffPanel })));
-const LazySavedBuildMonitorAlertsPanel = lazy(() => import("./SavedBuildMonitorAlertsPanel").then((module) => ({ default: module.SavedBuildMonitorAlertsPanel })));
+const LazyAccessoryView = lazyWithFullStyles(() => import("./AccessoryView").then((module) => ({ default: module.AccessoryView })));
+const LazyHomeSavedBuildVersionSharePanel = lazyWithFullStyles(() => import("./HomeSavedBuildVersionSharePanel").then((module) => ({ default: module.HomeSavedBuildVersionSharePanel })));
+const LazySharedAlternativeComparisonView = lazyWithFullStyles(() => import("./SharedAlternativeComparisonView").then((module) => ({ default: module.SharedAlternativeComparisonView })));
+const LazySharedSavedBuildVersionView = lazyWithFullStyles(() => import("./SharedSavedBuildVersionView").then((module) => ({ default: module.SharedSavedBuildVersionView })));
+const LazySharedWatchlistView = lazyWithFullStyles(() => import("./SharedWatchlistView").then((module) => ({ default: module.SharedWatchlistView })));
+const LazyResultQuickNav = lazyWithFullStyles(() => import("./ResultQuickNav").then((module) => ({ default: module.ResultQuickNav })));
+const LazyResultView = lazyWithFullStyles(() => import("./ResultView").then((module) => ({ default: module.ResultView })));
+const LazySavedBuildRecheckDiffPanel = lazyWithFullStyles(() => import("./SavedBuildRecheckDiffPanel").then((module) => ({ default: module.SavedBuildRecheckDiffPanel })));
+const LazySavedBuildMonitorAlertsPanel = lazyWithFullStyles(() => import("./SavedBuildMonitorAlertsPanel").then((module) => ({ default: module.SavedBuildMonitorAlertsPanel })));
 
 type View = "home" | "start" | "generator" | "editor" | "result" | "history" | "admin" | "accessories" | "catalog" | "pricewatchlist" | "watchlist" | "budget" | "generator-variants" | "comparison" | "version-comparison";
 type BuildChangeDialogProps = { change: PendingBuildChange; checking: boolean; onClose: () => void; onConfirm: () => void; formatPriceDelta: (value: number | undefined) => string };
@@ -852,6 +853,18 @@ function App() {
   const [locationKey, setLocationKey] = useState(() => `${window.location.pathname}${window.location.search}${window.location.hash}`);
   const [networkOnline, setNetworkOnline] = useState(() => typeof navigator === "undefined" ? true : navigator.onLine);
   useMotionChoreography(`${view === "generator" ? "editor" : view}|${locationKey}`);
+  // 홈에서 다음에 갈 가능성이 큰 화면(온보딩·견적 작업 공간) 청크를 유휴 시간에 미리 받아
+  // "불러오는 중" 대기를 없앤다. 같은 import는 Vite가 한 번만 받는다.
+  useEffect(() => {
+    if (view !== "home") return;
+    const prefetch = () => { void ensureFullStyles(); void import("./QuoteOnboardingView"); void import("./BuildWorkspaceView"); };
+    if (typeof window.requestIdleCallback === "function") {
+      const handle = window.requestIdleCallback(prefetch, { timeout: 3000 });
+      return () => window.cancelIdleCallback(handle);
+    }
+    const timer = window.setTimeout(prefetch, 1500);
+    return () => window.clearTimeout(timer);
+  }, [view]);
   useEffect(() => { installButtonRipple(); }, []);
   const [apiStatusDetails, setApiStatusDetails] = useState<ApiStatusDetails>(apiStatusDetailsSnapshot);
   const [build, setBuild] = useState<BuildSelection>(() => initialDraftLoad.build);

@@ -258,6 +258,8 @@ export async function waitForHomeDemoButtons(client, label = "홈 화면") {
 
 export async function openResultDetails(client) {
   const opened = await openDetails(client, "details.result-quick-nav-disclosure, details.result-more-details, details.result-assembly-details, details.result-more-tools, details.mobile-result-tools", "결과 상세 펼침");
+  // The result page splits sections into tabs (구매/호환 상세/조립/업그레이드); "전체" shows every tab panel at once.
+  await client.evaluate("(() => { const all = document.querySelector('[data-testid=\"result-tab-all\"]'); if (all instanceof HTMLButtonElement && all.getAttribute('aria-selected') !== 'true') all.click(); return true; })()");
   // The result page folds more sections into disclosures now; open the rest so text checks can see them.
   const nested = await client.evaluate("(() => { let count = 0; document.querySelectorAll('.result-page details').forEach((node) => { if (node instanceof HTMLDetailsElement && !node.open) { node.open = true; count += 1; } }); return count; })()");
   return opened + nested;
@@ -406,6 +408,8 @@ async function main() {
       window.addEventListener('unhandledrejection', (event) => add('unhandledrejection', event.reason?.stack ?? event.reason));
     })()`;
     await client.send("Page.addScriptToEvaluateOnNewDocument", { source: errorTracker });
+    // Preload checks read resource timing entries; the default 250-entry buffer fills up over this long SPA run.
+    await client.send("Page.addScriptToEvaluateOnNewDocument", { source: "try { performance.setResourceTimingBufferSize(10000); } catch {}" });
     await client.evaluate(errorTracker);
     await waitForValue(client, `location.href.startsWith(${JSON.stringify(baseUrl)})`, "PC Supporter 페이지");
     await waitForHomeDemoButtons(client, "홈 화면");

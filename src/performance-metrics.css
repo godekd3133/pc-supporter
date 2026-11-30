@@ -3,3 +3,7 @@
 .performance-index-item-label { color: var(--muted); font-size: 12px; }
 .performance-index-item strong { margin: 0; }
 @media (max-width: 640px) { .performance-index-item { padding: 12px; } }
+.app-shell .performance-index-item .performance-index-item-basis { color: var(--muted) !important; font-size: 12px !important; font-weight: 500 !important; line-height: 1.4 !important; font-variant-numeric: tabular-nums; }
+.performance-index-item.grade-top strong,
+.performance-index-item.grade-high strong { color: var(--ok, #12a46b); }
+.performance-index-item.grade-entry strong { color: var(--yellow, #c77700); }

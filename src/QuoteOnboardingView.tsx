@@ -261,6 +261,34 @@ function ChipRow({ name, label, options, value, onChange }: { name: string; labe
   );
 }
 
+const USECASE_PREVIEW_LABELS: Record<string, string> = { gaming: "게임", work: "작업", general: "일반 사용" };
+/** 데스크톱 오른쪽 미리보기: 지금까지 고른 조건으로 예상되는 구성. 선택할 때마다 바로 바뀐다. */
+function OnboardingEstimatePreview({ state }: { state: OnboardingState }) {
+  const upgrade = state.intent === "upgrade";
+  const estimate = state.usecase === "work" && state.works.length > 0 ? workEstimateFor(state.works, state.intensity) : budgetEstimateForSelectedTarget(state);
+  const chosen = state.step !== "intent";
+  const rows: Array<[string, string]> = upgrade
+    ? [["다음 단계", "지금 쓰는 부품 입력"], ["확인 내용", "호환 문제와 교체 후보"]]
+    : [["용도", state.usecase ? USECASE_PREVIEW_LABELS[state.usecase] ?? "선택 전" : "선택 전"], ["예산", `최대 ${formatManWon(state.budgetWon)}`], ["성능 목표", estimate.performance], ["그래픽카드", estimate.gpu], ["메모리", estimate.memory], ["저장장치", estimate.storage]];
+  return <aside className="onboarding-preview" aria-label="예상 구성 미리보기" data-testid="onboarding-preview">
+    <p className="onboarding-preview-eyebrow">예상 구성 미리보기</p>
+    <strong className="onboarding-preview-title">{upgrade ? "쓰던 PC 업그레이드" : state.usecase ? `${USECASE_PREVIEW_LABELS[state.usecase] ?? "새"}용 PC` : chosen ? "새 PC 견적" : "고르는 대로 여기에 채워져요"}</strong>
+    <dl>{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    <p className="onboarding-preview-note">실제 부품과 가격은 마지막 단계에서 호환 검사와 함께 보여 드려요.</p>
+  </aside>;
+}
+
+const ONBOARDING_PHASES = [
+  { index: 1, label: "용도" },
+  { index: 2, label: "조건" },
+  { index: 3, label: "확인" }
+] as const;
+function onboardingPhaseFor(step: OnboardingState["step"]) {
+  if (step === "intent" || step === "mode" || step === "usecase" || step === "upgrade") return ONBOARDING_PHASES[0];
+  if (step === "summary") return ONBOARDING_PHASES[2];
+  return ONBOARDING_PHASES[1];
+}
+
 export function QuoteOnboardingView({ onFinish, onFinishSample, onUpgrade, onSkip, onHome, floors }: { onFinish: (query: string) => void; onFinishSample: (finish: OnboardingSampleFinish) => void; onUpgrade: () => void; onSkip: () => void; onHome: () => void; floors?: RecommendationFloorWon }) {
   const flowOptions = {};
   const [storedOnboarding] = useState(readStoredOnboarding);
@@ -351,6 +379,9 @@ export function QuoteOnboardingView({ onFinish, onFinishSample, onUpgrade, onSki
   }, [state.step, showResume]);
 
   const indicator = showResume ? { eyebrow: "작성 중", index: 1, total: 1 } : stepIndicatorFor(state, flowOptions);
+  // 경로(게임/작업/예산/업그레이드)에 따라 세부 단계 수가 달라 "1/4 → 1/6"처럼 흔들리지 않도록,
+  // 숫자는 항상 같은 세 구간(용도 → 조건 → 확인)으로 보여 주고 세부 진행은 막대로만 보여 준다.
+  const phase = showResume ? ONBOARDING_PHASES[2] : onboardingPhaseFor(state.step);
   const update = (patch: Partial<OnboardingState>) => setState((current) => ({ ...current, ...patch }));
   // 단일 선택(라디오) 스텝은 고르는 즉시 다음으로 진행한다 — 굳이 "다음" 버튼을
   // 두 번 누르게 할 필요가 없다.
@@ -814,11 +845,12 @@ export function QuoteOnboardingView({ onFinish, onFinishSample, onUpgrade, onSki
   return (
     <div className="onboarding-page" data-onboarding-step={state.step}>
       <button type="button" className="onboarding-back" onClick={goBack} aria-label={showResume || state.step === "intent" ? "홈으로" : "이전 단계로"}><FiArrowLeft aria-hidden="true" /></button>
-      <p className="onboarding-eyebrow">견적 설정 / {indicator.index} / {indicator.total}</p>
-      <div className="onboarding-progress" role="progressbar" aria-label={`견적 진행률 ${indicator.index} / ${indicator.total}`} aria-valuetext={`단계 ${indicator.index}, 총 ${indicator.total}단계`} aria-valuemin={1} aria-valuemax={indicator.total} aria-valuenow={indicator.index} data-testid="onboarding-progress"><span style={{ width: `${Math.round((indicator.index / indicator.total) * 100)}%` }} /></div>
+      <p className="onboarding-eyebrow">견적 설정 · {phase.index} / {ONBOARDING_PHASES.length} {phase.label}</p><ol className="onboarding-phases" aria-hidden="true">{ONBOARDING_PHASES.map((item) => <li className={item.index < phase.index ? "done" : item.index === phase.index ? "current" : ""} key={item.label}>{item.label}</li>)}</ol>
+      <div className="onboarding-progress" role="progressbar" aria-label={`견적 진행률 ${phase.index} / ${ONBOARDING_PHASES.length} ${phase.label}`} aria-valuetext={`단계 ${phase.index}, 총 ${ONBOARDING_PHASES.length}단계 (${phase.label})`} aria-valuemin={1} aria-valuemax={ONBOARDING_PHASES.length} aria-valuenow={phase.index} data-testid="onboarding-progress"><span style={{ width: `${Math.round((indicator.index / indicator.total) * 100)}%` }} /></div>
       <h1 ref={headingRef} id="onboarding-title" className="onboarding-title" tabIndex={-1}>{heading.title}</h1>
       {heading.description && <p className="onboarding-desc">{heading.description}</p>}
       {body}
+      {!showResume && <OnboardingEstimatePreview state={state} />}
       {(showResume || !["intent", "mode", "usecase", "intensity", "gamingBudget"].includes(state.step)) && <div className="onboarding-cta-bar">
         <button type="button" className="onboarding-cta" onClick={goNext} disabled={nextDisabled}>
           {ctaLabel} <FiArrowRight />

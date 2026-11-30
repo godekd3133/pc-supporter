@@ -1500,3 +1500,8 @@ html[data-theme="dark"] .catalog-price-history-panel { border-color: var(--line)
 .catalog-price-history-stats span, .catalog-price-history-stats strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .catalog-price-history-stats span { color: #8fa3b1; font-size: 7px; }
 .catalog-price-history-stats strong { margin-top: 3px; color: #547996; font-family: "DM Mono", monospace; font-size: 8px; }
+
+/* 목록 카드: 부품 종류별 핵심 사양 2~3개를 칩으로, 이미지가 없으면 카테고리 아이콘. */
+.app-shell .catalog-part-card .catalog-part-card-copy .catalog-part-card-specs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; overflow: visible; color: var(--muted); font-size: 12px; white-space: normal; }
+.app-shell .catalog-part-card .catalog-part-card-specs > b { padding: 2px 7px; border-radius: 6px; color: var(--ink-2); background: var(--hover-fill, #eceef2); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.app-shell .catalog-part-card-image .catalog-part-image-fallback { display: grid; place-items: center; width: 100%; height: 100%; color: var(--muted); font-size: 22px; }

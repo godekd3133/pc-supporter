@@ -1,0 +1,18 @@
+/* 모바일 접근성 하한선: 손가락으로 누르는 요소는 44px, 읽는 글자는 12px 이상.
+   화면별 CSS가 더 작은 크기를 주더라도 이 층이 이긴다(하한선만 올리고 레이아웃 방향은 건드리지 않는다). */
+@media (max-width: 760px) {
+  .app-shell :is(button, summary, select, [role="tab"], a.button, a.text-button, .button):not(.mobile-bottom-nav-item, :disabled[hidden]) { min-height: 44px !important; }
+  .app-shell :is(button, a.button, .icon-button):not(.mobile-bottom-nav-item) { min-width: 44px; }
+  .app-shell :is(button.text-button, a.text-button, summary) { display: inline-flex; align-items: center; }
+  .app-shell details > summary { display: flex; }
+  /* 16px 미만이면 iOS가 입력할 때 화면을 확대한다. */
+  .app-shell :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"]), select, textarea) { min-height: 44px !important; font-size: 16px !important; }
+  .app-shell :is(input[type="checkbox"], input[type="radio"]) { width: 22px; height: 22px; }
+  .app-shell :is(.eyebrow, .mobile-kicker, .required-badge, .part-detail-toggle, .performance-index-item-label, .mobile-bottom-nav-item span, .accessory-type-nav small, .build-workspace-mobile-bar span) { font-size: 12px !important; }
+  .app-shell :is(.peripheral-recommendation-details > summary, .compatibility-link-parts > b, .purchase-checklist-progress-heading > b, .purchase-list-progress-heading > b) { font-size: 12px !important; }
+  .app-shell .fact { min-width: 0; overflow-wrap: anywhere; }
+}
+@media (max-width: 760px) {
+  .app-shell :is(.catalog-part-card-actions, .catalog-detail-actions, .accessory-row-actions) > a,
+  .app-shell :is(.price-watchlist-source-link, .peripheral-recommendation-catalog-item-link, .peripheral-recommendation-catalog-link, .suggestion-source-link, .catalog-detail-source-link) { display: inline-flex; align-items: center; justify-content: center; min-height: 44px !important; }
+}

@@ -3,6 +3,7 @@ import { cpSync, existsSync } from "node:fs";
 import { loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { apiBaseUrlCspOrigin, createContentSecurityPolicy } from "./shared/content-security-policy";
+import { splitEntryCssPlugin } from "./build-tools/split-entry-css";
 
 const apiProxyTarget = process.env.VITE_API_PROXY_TARGET ?? "http://127.0.0.1:4174";
 const apiProxy = {
@@ -62,7 +63,7 @@ export default defineConfig(({ mode }) => {
   };
 
   return {
-    plugins: [react(), browserPolicyPlugin, fontPreloadPlugin],
+    plugins: [react(), browserPolicyPlugin, fontPreloadPlugin, splitEntryCssPlugin()],
     server: {
       host: "0.0.0.0",
       port: 5173,

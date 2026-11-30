@@ -6,6 +6,7 @@ import { applyTheme, THEME_STORAGE_KEY, themeModeFromStorage } from "./theme";
 import "./styles.css";
 import "./redesign.css";
 import "./dark-mode.css";
+import "./mobile-touch.css";
 
 const App = lazy(() => import("./App"));
 

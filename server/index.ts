@@ -22,7 +22,8 @@ import { buildOgDescription, injectShareMeta } from "./build-og-card";
 import { loadSavedBuildPresentationContext, savedBuildPresentationFor } from "./saved-build-presentation";
 import { ensureDataDirectory } from "./storage";
 import { syncAllRuntimeConfigsFromDatabase, syncRuntimeConfigFromDatabase } from "./runtime-config-sync";
-import { loadCatalog, invalidateCatalogCache } from "./catalog";
+import { loadCatalog, invalidateCatalogCache, catalogMeta } from "./catalog";
+import { loadCatalogSnapshot } from "./catalog-snapshot";
 import { type Server as HttpServer } from "node:http";
 import { startPriceRefreshQueueWorker } from "./price-refresh-worker";
 import { startInstanceEventBus, INSTANCE_ID, stopInstanceEventBus } from "./instance-events";
@@ -260,7 +261,14 @@ app.use("/api/owner-sessions", createOwnerSessionRouter({
 
 const distPath = resolve(process.cwd(), "dist");
 if (existsSync(distPath)) {
-  app.use(express.static(distPath));
+  // Vite가 내용 해시를 붙인 /assets/* 는 바뀌지 않으므로 1년 immutable로 캐시한다.
+  // index.html 등 나머지는 배포마다 바뀌므로 매번 재검증한다.
+  app.use(express.static(distPath, {
+    setHeaders(response, filePath) {
+      if (/[\\/]assets[\\/]/.test(filePath)) response.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+      else response.setHeader("Cache-Control", "no-cache");
+    }
+  }));
   let indexHtml: string | undefined;
   app.use(async (request, response, next) => {
     if (isApiPath(request.path)) {
@@ -363,6 +371,8 @@ async function start() {
   if (processRole !== "worker") {
     apiServer = app.listen(port, serverHost, () => {
       console.log(`PC Supporter API listening on http://127.0.0.1:${port} (${processRole})`);
+      // 첫 방문자가 카탈로그·메타 계산을 기다리지 않도록 기동 직후 캐시를 미리 채운다.
+      void loadCatalogSnapshot().then((snapshot) => catalogMeta(snapshot)).catch((error: unknown) => console.warn("카탈로그 캐시 예열에 실패했습니다.", error));
     });
     // 소켓 계층 타임아웃 — 프록시/로드밸런서 idle 제한(60s)보다 길게 잡아
     // 연결이 먼저 끊기지 않게 하고, 붙은 요청이 워커를 무한히 잡지 않게 한다.

@@ -561,7 +561,8 @@ async function main() {
 
     await navigate(client, `${webUrl}/share/${encodeURIComponent(originalSavedId)}?finding=blocker#findings`, "원본 공유 견적 필터 route");
     await openResultDetails(client);
-    await waitForValue(client, "(document.body?.innerText ?? '').includes('구매 목록') && !(document.body?.innerText ?? '').includes('공유 견적을 열 수 없습니다')", "공유 견적 결과");
+    // 구매 목록은 결과 화면의 '구매' 탭 안에 있어 호환 문제가 있으면 처음엔 숨겨져 있다. 패널이 그려졌는지로 본다.
+    await waitForValue(client, "document.querySelector('[data-testid=\"purchase-list-panel\"]') !== null && !(document.body?.innerText ?? '').includes('공유 견적을 열 수 없습니다')", "공유 견적 결과");
     await waitForValue(client, "document.querySelector('[data-testid=\"result-decision-note\"]')?.textContent?.includes('QHD 게이밍과 업그레이드 여유를 우선') === true", "공유 견적 선택 메모");
     await waitForValue(client, "location.search === '?finding=blocker' && location.hash === '#findings' && document.querySelector('.finding-filter-button.selected')?.textContent?.includes('호환 불가') === true", "공유 견적 필터 복원");
     await waitForValue(client, "(document.querySelector('[data-testid=\"saved-build-recheck-diff\"]')?.textContent ?? '').includes('저장 당시와 현재 비교')", "공유 견적 재검사 비교 패널");

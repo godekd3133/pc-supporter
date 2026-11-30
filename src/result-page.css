@@ -91,3 +91,77 @@
 .app-shell .result-page .purchase-list-progress > :is(.purchase-list-status-board, .purchase-list-progress-actions, .purchase-list-progress-amounts) { display: none !important; }
 .app-shell .result-page .purchase-list-progress { margin: 12px 0 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: transparent; }
 .app-shell .result-page .purchase-list-budget { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+
+/* ───────────── Result summary + tabs ─────────────
+   Top: verdict, total, one primary action. Everything else lives in one of four tabs. */
+.app-shell .result-page .result-hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; }
+.app-shell .result-page .result-hero-main { flex: 1 1 320px; min-width: 0; }
+.app-shell .result-page .result-hero-summary { display: flex; flex: 0 1 auto; align-items: center; gap: 16px; }
+.app-shell .result-page .result-hero-total { display: grid; gap: 2px; text-align: right; }
+.app-shell .result-page .result-hero-total span { color: var(--muted); font-size: 12px; font-weight: 600; }
+.app-shell .result-page .result-hero-total strong { color: var(--ink); font-size: 24px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.app-shell .result-page .result-hero-total small { color: var(--muted); font-size: 12px; }
+.app-shell .result-page .result-hero-action { min-height: 44px; padding-inline: 18px; white-space: nowrap; }
+
+.app-shell .result-page .result-tabs { position: sticky; top: var(--result-tabs-top, 64px); z-index: 5; display: flex; gap: 4px; margin: 0 0 14px; padding: 4px; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); scrollbar-width: none; scroll-margin-top: 72px; }
+.app-shell .result-page .result-tabs::-webkit-scrollbar { display: none; }
+.app-shell .result-page .result-tab { display: inline-flex; flex: 1 0 auto; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 9px; color: var(--muted); background: transparent; font-size: 14px; font-weight: 700; cursor: pointer; }
+.app-shell .result-page .result-tab:hover { color: var(--ink); background: var(--hover-fill); }
+.app-shell .result-page .result-tab.selected { color: var(--ink); background: var(--canvas); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.app-shell .result-page .result-tab b { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; color: #fff; background: var(--red, #e5372b); font-size: 12px; }
+.app-shell .result-page .result-tab:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.app-shell .result-page .result-tab-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
+.app-shell .result-page .result-tab-panel[hidden] { display: none; }
+.app-shell .result-page .result-tab-panel > * { margin-top: 0; margin-bottom: 0; }
+
+@media (max-width: 760px) {
+  .app-shell .result-page .result-hero { display: grid; gap: 12px; }
+  .app-shell .result-page .result-hero-summary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .app-shell .result-page .result-hero-total { grid-template-columns: auto 1fr; align-items: baseline; gap: 2px 10px; text-align: left; }
+  .app-shell .result-page .result-hero-total small { grid-column: 1 / -1; }
+  .app-shell .result-page .result-hero-total strong { justify-self: end; font-size: 22px; }
+  .app-shell .result-page .result-hero-action { width: 100%; justify-content: center; }
+  .app-shell .result-page .result-tabs { --result-tabs-top: 56px; margin-inline: -2px; border-radius: 10px; }
+  .app-shell .result-page .result-tab { padding: 0 12px; font-size: 13.5px; }
+}
+@media print {
+  .app-shell .result-page .result-tabs { display: none; }
+  .app-shell .result-page .result-tab-panel[hidden] { display: grid; }
+}
+.app-shell .result-page .result-tab-more { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.app-shell .result-page .result-tab-more > summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px; color: var(--ink); font-size: 14px; font-weight: 700; cursor: pointer; list-style: none; }
+.app-shell .result-page .result-tab-more > summary::-webkit-details-marker { display: none; }
+.app-shell .result-page .result-tab-more > summary::after { content: ""; width: 8px; height: 8px; margin-left: auto; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform var(--dur-fast) var(--ease-out); }
+.app-shell .result-page .result-tab-more[open] > summary::after { transform: rotate(-135deg); }
+.app-shell .result-page .result-tab-more > summary small { overflow: hidden; color: var(--muted); font-size: 12.5px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.app-shell .result-page .result-tab-more-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 0 12px 12px; }
+@media (max-width: 760px) {
+  /* 모바일은 상단 합계와 '견적 수정하기'가 같은 역할을 하므로 오른쪽 요약 패널을 내리지 않는다. */
+  .app-shell .result-page .result-sidebar { display: none; }
+  .app-shell .result-page .result-tab-more-body { padding: 0 6px 8px; }
+}
+@media print {
+  .app-shell .result-page .result-tab-more-body { display: grid !important; }
+}
+
+/* Finding suggestions: first candidate open, the rest behind one toggle; actions in one 44px row. */
+.app-shell .result-page .suggestion-card-folded { display: none !important; }
+.app-shell .result-page .suggestion-more-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin-top: 8px; border: 1px dashed var(--line-strong); border-radius: 10px; color: var(--ink-2); background: transparent; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.app-shell .result-page .suggestion-more-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+@media (max-width: 760px) {
+  .app-shell .result-page .result-hero-summary { padding: 0 14px; }
+  .app-shell .result-page .suggestion-card-actions { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .app-shell .result-page .suggestion-card-actions > :is(a, button) { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-width: 0; min-height: 44px; padding: 0 4px; font-size: 12.5px; white-space: nowrap; }
+  /* 수정·저장 도구를 한 줄로: 탭이 첫 화면 안에 들어오게 한다. */
+  .app-shell .result-page .mobile-result-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .app-shell .result-page .mobile-result-actions > .mobile-secondary-action { min-height: 44px; }
+  .app-shell .result-page .result-tab { flex: 1 1 auto; padding: 0 8px; font-size: 13px; }
+  .app-shell .result-page .result-tab b { min-width: 18px; height: 18px; padding: 0 5px; }
+}
+@media (max-width: 760px) {
+  .app-shell .result-page .mobile-result-actions > .mobile-result-tools { margin: 0; }
+  .app-shell .result-page .mobile-result-actions > .mobile-result-tools[open] { grid-column: 1 / -1; }
+  .app-shell .result-page .mobile-result-tools > summary { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; font-size: 14px; line-height: 1.2; }
+  .app-shell .result-page .mobile-result-tools > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; padding: 0 8px 8px; }
+  .app-shell .result-page .mobile-result-tools > div > .button { min-height: 44px; font-size: 13px; }
+}

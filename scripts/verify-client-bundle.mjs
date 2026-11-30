@@ -5,13 +5,15 @@ import { gzipSync } from "node:zlib";
 import { pathToFileURL } from "node:url";
 
 const maxEntryBytes = 600_000;
-const maxEntryCssBytes = 1_100_000;
+// The first-route stylesheet keeps only rules home modules can match; the full entry CSS loads before other routes.
+const maxEntryCssBytes = 250_000;
+const maxFullEntryCssBytes = 1_100_000;
 const maxLazyCssBytes = 80_000;
 // First-route budgets include the HTML entry plus the lazy Home route's static JS/CSS graph.
 const firstRouteBudget = {
   javascript: { bytes: 850_000, gzipBytes: 225_000 },
-  css: { bytes: 1_050_000, gzipBytes: 150_000 },
-  total: { bytes: 1_800_000, gzipBytes: 380_000 }
+  css: { bytes: 300_000, gzipBytes: 60_000 },
+  total: { bytes: 1_150_000, gzipBytes: 300_000 }
 };
 // Lazy route/feature chunks should stay individually small enough for mobile cold loads;
 // a single chunk ballooning past this budget means a new heavyweight view needs splitting.
@@ -56,6 +58,11 @@ function readAttributes(tag) {
   }
   return attributes;
 }
+
+// A disabled stylesheet link is not fetched on the first route. The build keeps the full entry CSS behind one
+// (build-tools/split-entry-css.ts) and enables it before a lazy route renders.
+const isActiveStylesheet = (attributes) => attributes.get("rel")?.toLowerCase().split(/\s+/).includes("stylesheet") && !attributes.has("disabled");
+const isDeferredStylesheet = (attributes) => attributes.get("rel")?.toLowerCase().split(/\s+/).includes("stylesheet") && attributes.has("disabled");
 
 function getHtmlLocalAssets(indexHtml, tagName, attributeName, predicate = () => true) {
   const assets = [];
@@ -128,7 +135,8 @@ export function resolveStaticImportClosure(manifest, indexHtml) {
   const visitedKeys = new Set();
   const visitingKeys = [];
   const javascriptFiles = new Set();
-  const cssFiles = new Set(getHtmlLocalAssets(indexHtml, "link", "href", (attributes) => attributes.get("rel")?.toLowerCase().split(/\s+/).includes("stylesheet")));
+  const cssFiles = new Set(getHtmlLocalAssets(indexHtml, "link", "href", isActiveStylesheet));
+  const deferredCssFiles = new Set(getHtmlLocalAssets(indexHtml, "link", "href", isDeferredStylesheet));
 
   function visit(key) {
     if (visitingKeys.includes(key)) {
@@ -143,7 +151,7 @@ export function resolveStaticImportClosure(manifest, indexHtml) {
     visitedKeys.add(key);
     const file = normalizeAssetPath(record.file);
     if (extname(file) === ".js" || extname(file) === ".mjs") javascriptFiles.add(file);
-    for (const cssFile of record.css ?? []) cssFiles.add(normalizeAssetPath(cssFile));
+    for (const cssFile of record.css ?? []) if (!deferredCssFiles.has(normalizeAssetPath(cssFile))) cssFiles.add(normalizeAssetPath(cssFile));
     for (const importedKey of record.imports ?? []) visit(importedKey);
     visitingKeys.pop();
   }
@@ -333,7 +341,13 @@ async function runBuildVerifier() {
   assertClientShellBudget(shellBytes);
 
   const cssAssetNames = assetNames.filter((name) => name.endsWith(".css"));
-  const htmlStylesheets = getHtmlLocalAssets(indexHtml, "link", "href", (attributes) => attributes.get("rel")?.toLowerCase().split(/\s+/).includes("stylesheet"));
+  const htmlStylesheets = getHtmlLocalAssets(indexHtml, "link", "href", isActiveStylesheet);
+  const deferredEntryStylesheets = getHtmlLocalAssets(indexHtml, "link", "href", isDeferredStylesheet).map((file) => basename(file));
+  for (const name of deferredEntryStylesheets) {
+    if (!cssAssetNames.includes(name)) throw new Error(`지연 진입 CSS asset을 찾을 수 없습니다: ${name}`);
+    const bytes = (await stat(join(distDirectory, name))).size;
+    if (bytes > maxFullEntryCssBytes) throw new Error(`전체 진입 CSS가 ${maxFullEntryCssBytes}바이트 예산을 초과했습니다: ${name} = ${bytes}바이트`);
+  }
   if (htmlStylesheets.length !== 1) throw new Error(`초기 화면 CSS asset을 정확히 1개 찾을 수 없습니다: ${htmlStylesheets.join(", ") || "없음"}`);
   const entryCssName = basename(htmlStylesheets[0]);
   if (!cssAssetNames.includes(entryCssName)) throw new Error(`초기 화면 CSS asset을 찾을 수 없습니다: ${entryCssName}`);
@@ -342,7 +356,7 @@ async function runBuildVerifier() {
     throw new Error(`초기 화면 CSS가 ${maxEntryCssBytes}바이트 예산을 초과했습니다: ${entryCssName} = ${entryCssBytes}바이트`);
   }
   const lazyCssAssets = await Promise.all(cssAssetNames
-    .filter((name) => name !== entryCssName)
+    .filter((name) => name !== entryCssName && !deferredEntryStylesheets.includes(name))
     .map(async (name) => ({ name, bytes: (await stat(join(distDirectory, name))).size })));
   const oversizedLazyCss = lazyCssAssets.filter(({ bytes }) => bytes > maxLazyCssBytes);
   if (oversizedLazyCss.length > 0) {

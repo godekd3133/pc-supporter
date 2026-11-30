@@ -4,11 +4,12 @@ import { describe, expect, it } from "vitest";
 import { BuildHealthPanel, PerformanceIndexMetricsPanel } from "./ResultPanels";
 
 describe("compact performance metrics", () => {
-  it("renders only the four labels and values without help, captions or video links", () => {
+  it("renders grades with the stated baseline instead of bare percentages, without help or video links", () => {
     const markup = renderToStaticMarkup(createElement(PerformanceIndexMetricsPanel, { hasGpu: true, report: { gamingEvidenceKind: "verified_video", gamingSource: { url: "https://youtu.be/iVL3KqqzlhM?t=650" }, cpuEvidenceKind: "video_table", cpuSource: "https://youtu.be/6NoegO2rlkE?t=180", gamingIndex: 139.3, frameStability: "high", singleCorePercent: 79, multiCorePercent: 31 } }));
     for (const label of ["게임 성능", "프레임 안정성", "싱글코어 성능", "멀티코어 성능"]) expect(markup).toContain(label);
-    for (const value of ["139.3%", "높음", "79%", "31%"]) expect(markup).toContain(`<strong>${value}</strong>`);
-    for (const removed of ["<button", "role=\"tooltip\"", "<small", "<h2", "youtu.be", "?에서", "테스트 영상"]) expect(markup).not.toContain(removed);
+    for (const value of ["상급", "높음", "중급", "입문급"]) expect(markup).toContain(`<strong>${value}</strong>`);
+    for (const basis of ["139.3% (RTX 5060 Ti=100)", "79% (i5-13600K=100)", "31% (i5-14600K=100)"]) expect(markup).toContain(basis);
+    for (const removed of ["<button", "role=\"tooltip\"", "<h2", "youtu.be", "?에서", "테스트 영상"]) expect(markup).not.toContain(removed);
   });
 
   it("keeps missing values explicit without inventing zero performance", () => {

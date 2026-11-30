@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from "react";
+import { lazyWithFullStyles } from "./full-styles";
 import type { IconType } from "react-icons";
 import { FiActivity, FiArrowRight, FiBell, FiCheckCircle, FiChevronDown, FiDatabase, FiEdit3, FiInfo, FiSearch, FiShield, FiTag, FiTarget, FiTrash2, FiTrendingUp, FiZap } from "react-icons/fi";
 import "./home-view.css";
@@ -144,13 +145,13 @@ function HomeCatalogCachePanel({ onToast }: { onToast: (message: string) => void
   </section>;
 }
 
-const LazyHomeSavedBuildPrices = lazy(() => import("./HomeSavedBuildPrices").then((module) => ({ default: module.HomeSavedBuildPrices })));
+const LazyHomeSavedBuildPrices = lazyWithFullStyles(() => import("./HomeSavedBuildPrices").then((module) => ({ default: module.HomeSavedBuildPrices })));
 const LazyHomeStory = lazy(() => import("./HomeStory").then((module) => ({ default: module.HomeStory })));
-const LazyHomeAlertCenter = lazy(() => import("./HomeAlertCenter").then((module) => ({ default: module.HomeAlertCenter })));
+const LazyHomeAlertCenter = lazyWithFullStyles(() => import("./HomeAlertCenter").then((module) => ({ default: module.HomeAlertCenter })));
 const LazyHomeSpecSheet = lazy(() => import("./HomeSpecSheet").then((module) => ({ default: module.HomeSpecSheet })));
-const LazyHomeBudgetLadderSharePanel = lazy(() => import("./HomeBudgetLadderSharePanel").then((module) => ({ default: module.HomeBudgetLadderSharePanel })));
-const LazyHomeAlternativeComparisonSharePanel = lazy(() => import("./HomeAlternativeComparisonSharePanel").then((module) => ({ default: module.HomeAlternativeComparisonSharePanel })));
-const LazyHomeSavedBuildVersionSharePanel = lazy(() => import("./HomeSavedBuildVersionSharePanel").then((module) => ({ default: module.HomeSavedBuildVersionSharePanel })));
+const LazyHomeBudgetLadderSharePanel = lazyWithFullStyles(() => import("./HomeBudgetLadderSharePanel").then((module) => ({ default: module.HomeBudgetLadderSharePanel })));
+const LazyHomeAlternativeComparisonSharePanel = lazyWithFullStyles(() => import("./HomeAlternativeComparisonSharePanel").then((module) => ({ default: module.HomeAlternativeComparisonSharePanel })));
+const LazyHomeSavedBuildVersionSharePanel = lazyWithFullStyles(() => import("./HomeSavedBuildVersionSharePanel").then((module) => ({ default: module.HomeSavedBuildVersionSharePanel })));
 
 function selectionList(build: BuildSelection, category: PartCategory): PartSelection[] {
   if (category === "memory") return build.memory;

@@ -99,7 +99,7 @@ try {
   await clickBtn("예상 구성 확인");
   await waitFor("(document.querySelector('.onboarding-title')?.textContent ?? '').includes('견적 내용을 확인')", "budget summary");
   check("예산모드 요약 스텝 도달", true, await eyebrow());
-  check("예산모드 인디케이터 4/4", (await eyebrow()).includes("4 / 4"), await eyebrow());
+  check("예산모드 인디케이터 3/3 확인", (await eyebrow()).includes("3 / 3 확인"), await eyebrow());
   check("예산모드 요약에 예산 행", await bodyHas("예산"));
   await clickBtn("견적 만들기");
   await waitFor("location.pathname === '/recommend'", "recommend 이동");
@@ -137,7 +137,7 @@ try {
   await clickBtn("예상 구성 확인");
   await waitFor("(document.querySelector('.onboarding-title')?.textContent ?? '').includes('견적 내용을 확인')", "work summary");
   const wInd = await eyebrow();
-  check("작업모드 요약 7/7", wInd.includes("7 / 7"), wInd);
+  check("작업모드 요약 3/3 확인", wInd.includes("3 / 3 확인"), wInd);
   check("작업모드 요약에 작업 행", await bodyHas("개발") || await bodyHas("작업"));
   check("작업모드 요약에 강도 행", await bodyHas("균형"));
   // 뒤로가기 → budget 복귀
@@ -160,7 +160,7 @@ try {
   await clickBtn("예상 구성 확인");
   await waitFor("(document.querySelector('.onboarding-title')?.textContent ?? '').includes('견적 내용을 확인')", "spec summary");
   const sInd = await eyebrow();
-  check("성능모드 요약 5/5", sInd.includes("5 / 5"), sInd);
+  check("성능모드 요약 3/3 확인", sInd.includes("3 / 3 확인"), sInd);
   check("성능모드 요약에 등급 행", await bodyHas("등급") || await bodyHas("성능"));
   await clickBtn("견적 만들기");
   await waitFor("location.pathname === '/recommend'", "spec recommend");
@@ -200,7 +200,7 @@ try {
   }
   await clickBtn("예상 구성 확인");
   await waitFor("(document.querySelector('.onboarding-title')?.textContent ?? '').includes('견적 내용을 확인')", "gaming summary");
-  check("게임 요약 8/8", (await eyebrow()).includes("8 / 8"), await eyebrow());
+  check("게임 요약 3/3 확인", (await eyebrow()).includes("3 / 3 확인"), await eyebrow());
   await clickBtn("견적 만들기");
   await waitFor("location.pathname === '/recommend'", "gaming recommend");
   await sleep(3000);

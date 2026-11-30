@@ -1111,3 +1111,25 @@ html[data-theme="dark"] .route-stage-start .onboarding-cta:disabled { background
 .onboarding-tier-button.recommended .onboarding-option-arrow { color: var(--teal); }
 .route-stage-start .onboarding-tier-button .onboarding-tier-price { font-size: 22px; font-weight: 800; line-height: 1.3; }
 .route-stage-start .onboarding-tier-button .onboarding-tier-name { font-size: 13px; }
+
+/* 단계 표시: 경로와 상관없이 항상 용도 → 조건 → 확인 세 구간. */
+.onboarding-phases { display: flex; gap: 6px; margin: 6px 0 10px; padding: 0; list-style: none; }
+.onboarding-phases li { color: var(--muted); font-size: 12px; font-weight: 600; }
+.onboarding-phases li + li::before { content: "›"; margin-right: 6px; color: var(--line-strong, #cfd4dc); }
+.onboarding-phases li.done { color: var(--ink-2); }
+.onboarding-phases li.current { color: var(--blue, #3182f6); font-weight: 800; }
+
+/* 데스크톱: 왼쪽 질문, 오른쪽 예상 구성 미리보기(고를 때마다 갱신). */
+.onboarding-preview { display: none; }
+@media (min-width: 1100px) {
+  .route-stage-start .onboarding-page { display: grid; grid-template-columns: minmax(0, 600px) 340px; column-gap: 40px; align-content: start; max-width: 980px; }
+  .route-stage-start .onboarding-page > * { grid-column: 1; }
+  .route-stage-start .onboarding-page > .onboarding-preview { grid-column: 2; grid-row: 1 / span 40; align-self: start; position: sticky; top: 96px; display: grid; gap: 12px; padding: 22px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface, #fff); }
+  .onboarding-preview-eyebrow { margin: 0; color: var(--blue, #3182f6); font-size: 12px; font-weight: 700; }
+  .onboarding-preview-title { color: var(--ink); font-size: 17px; font-weight: 800; line-height: 1.4; overflow-wrap: anywhere; }
+  .onboarding-preview dl { display: grid; gap: 0; margin: 0; }
+  .onboarding-preview dl > div { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .onboarding-preview dt { color: var(--muted); font-size: 13px; }
+  .onboarding-preview dd { margin: 0; color: var(--ink); font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+  .onboarding-preview-note { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+}

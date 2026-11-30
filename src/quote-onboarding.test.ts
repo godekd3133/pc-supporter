@@ -48,7 +48,7 @@ describe("quote-onboarding flow", () => {
     const markup = renderToStaticMarkup(createElement(QuoteOnboardingView, { onFinish: () => undefined, onFinishSample: () => undefined, onUpgrade: () => undefined, onSkip: () => undefined, onHome: () => undefined }));
 
     expect(markup).toContain('data-testid="onboarding-progress"');
-    expect(markup).toContain('aria-valuetext="단계 1, 총 4단계"');
+    expect(markup).toContain('aria-valuetext="단계 1, 총 3단계 (용도)"');
     expect(markup).toContain('id="onboarding-title"');
     expect(markup).toContain('role="radiogroup" aria-labelledby="onboarding-title"');
     expect(markup.match(/type="radio" name="onboarding-intent"/g)).toHaveLength(3);

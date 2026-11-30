@@ -147,19 +147,40 @@ function CatalogSimilarityEvidencePanel({ part }: { part: CatalogPart }) {
   </section>;
 }
 
+const mm = (value: number | undefined, prefix: string) => value === undefined ? undefined : `${prefix} ${Number.isInteger(value) ? value : value.toFixed(1)}mm`;
+const PSU_CABLE_LABELS = { fixed: "케이블 일체형", semi_modular: "세미 모듈러", fully_modular: "풀 모듈러" } as const;
+
+/** 카탈로그 목록에서 고를 때 가장 먼저 비교하는 사양 2~3개(부품 종류별). */
+export function catalogKeySpecsFor(part: Part): string[] {
+  const specs = part.specs;
+  const coreLine = specs.cores !== undefined ? `${specs.cores}코어${specs.threads !== undefined ? ` ${specs.threads}스레드` : ""}` : undefined;
+  const byCategory: Record<string, Array<string | undefined>> = {
+    cpu: [specs.socket, coreLine, specs.boostClockGhz !== undefined ? `최대 ${specs.boostClockGhz}GHz` : specs.tdpW !== undefined ? `TDP ${specs.tdpW}W` : undefined],
+    cooler: [specs.coolerType === "liquid" ? `수랭${specs.radiatorSizeMm ? ` ${specs.radiatorSizeMm}mm` : ""}` : specs.coolerType === "air" ? "공랭" : undefined, mm(specs.maxCoolerHeightMm, "높이"), specs.maxCoolingW !== undefined ? `TDP ${specs.maxCoolingW}W` : undefined],
+    motherboard: [specs.socket, specs.chipset, specs.memoryType, specs.formFactor].filter(Boolean).slice(0, 3),
+    memory: [specs.memoryType && specs.speedMhz ? `${specs.memoryType}-${specs.speedMhz}` : specs.memoryType, specs.capacityGb !== undefined ? `${specs.capacityGb}GB${(specs.memoryModuleCountPerKit ?? 1) > 1 ? ` (${specs.memoryModuleCountPerKit}개)` : ""}` : undefined, specs.memoryFormFactor],
+    gpu: [specs.vramGb !== undefined ? `VRAM ${specs.vramGb}GB` : undefined, mm(specs.lengthMm, "길이"), specs.recommendedPsuW !== undefined ? `권장 파워 ${specs.recommendedPsuW}W` : specs.powerW !== undefined ? `${specs.powerW}W` : undefined],
+    ssd: [specs.capacityGb !== undefined ? storageCapacityForDisplay(specs.capacityGb) : undefined, specs.interface ?? specs.formFactor, specs.sequentialReadMbps !== undefined ? `읽기 ${specs.sequentialReadMbps.toLocaleString("ko-KR")}MB/s` : undefined],
+    hdd: [specs.capacityGb !== undefined ? storageCapacityForDisplay(specs.capacityGb) : undefined, specs.speedMhz !== undefined ? `${specs.speedMhz}RPM` : undefined, specs.interface],
+    case: [specs.motherboardFormFactors?.length ? specs.motherboardFormFactors.join("·") : specs.formFactor, mm(specs.maxGpuLengthMm, "VGA"), mm(specs.maxCoolerHeightMm, "쿨러")],
+    psu: [specs.wattageW !== undefined ? `${specs.wattageW}W` : undefined, specs.efficiency ?? specs.psuFormFactor, specs.psuCableType ? PSU_CABLE_LABELS[specs.psuCableType] : undefined]
+  };
+  const values = (byCategory[part.category] ?? []).filter((value): value is string => typeof value === "string" && value.trim().length > 0);
+  if (part.specs.lowProfileBracket === true) values.push("LP 브라켓");
+  if (part.specs.lowProfileOnly === true) values.push("LP 전용");
+  return values.slice(0, 3);
+}
+
 function compactSummary(part: Part) {
-  const values = [
-    part.specs.socket,
-    part.specs.memoryType,
-    part.specs.capacityGb !== undefined ? ["ssd", "hdd"].includes(part.category) ? storageCapacityForDisplay(part.specs.capacityGb) : `${part.specs.capacityGb}GB` : undefined,
-    part.specs.vramGb !== undefined ? `VRAM ${part.specs.vramGb}GB` : undefined,
-    part.specs.wattageW !== undefined ? `${part.specs.wattageW}W` : undefined,
-    part.specs.formFactor,
-    part.specs.interface,
-    part.specs.lowProfileBracket === true ? "LP 브라켓" : undefined,
-    part.specs.lowProfileOnly === true ? "LP 전용" : undefined
-  ].filter((value): value is string => typeof value === "string");
-  return values.slice(0, 4).join(" / ") || "주요 사양 정보 없음";
+  return catalogKeySpecsFor(part).join(" / ") || "주요 사양 정보 없음";
+}
+
+/** 제품명에 이미 들어간 제조사는 부제로 반복하지 않는다. */
+export function catalogSubtitleFor(part: Pick<Part, "name" | "brand" | "category">) {
+  const brand = part.brand && part.brand !== "PC Supporter" ? part.brand.trim() : "";
+  if (!brand) return undefined;
+  const normalize = (value: string) => value.toLowerCase().replace(/[\s-]/g, "");
+  return normalize(part.name).includes(normalize(brand)) ? undefined : brand;
 }
 
 function selectionsForCategory(build: BuildSelection, category: PartCategory) {
@@ -457,7 +478,7 @@ function CatalogPartVisual({ part }: { part: CatalogPart }) {
   if (imageUrl && imageUrl !== failedImageUrl) {
     return <img src={imageUrl} alt="" loading="lazy" decoding="async" onError={() => setFailedImageUrl(imageUrl)} />;
   }
-  return <FiBox aria-hidden="true" data-image-fallback="true" />;
+  return <span className="catalog-part-image-fallback" data-image-fallback="true" aria-hidden="true">{(() => { const Icon = CATEGORY_ICONS[part.category]; return <Icon />; })()}</span>;
 }
 
 function CatalogPartCard({ part, selected, compareSelected, showCompare, onSelect, onAdd, onToggleCompare }: { part: CatalogPart; selected: boolean; compareSelected: boolean; showCompare: boolean; onSelect: () => void; onAdd: () => void; onToggleCompare: () => void }) {
@@ -468,7 +489,7 @@ function CatalogPartCard({ part, selected, compareSelected, showCompare, onSelec
   return <article className={selected ? "catalog-part-card selected" : "catalog-part-card"}>
     <button className="catalog-part-card-main" type="button" data-testid={`catalog-part-${part.id}`} onClick={onSelect}>
       <span className="catalog-part-card-image"><CatalogPartVisual part={part} /></span>
-      <span className="catalog-part-card-copy"><strong>{part.name}</strong><small>{part.brand && part.brand !== "PC Supporter" ? part.brand : part.model ?? CATEGORY_LABELS[part.category]}</small><span>{compactSummary(part)}</span>{part.delistedAt && <em className="catalog-delisted-badge" data-testid={`catalog-delisted-${part.id}`}>판매 중단</em>}{part.candidateRisk && <em className={`catalog-candidate-risk ${part.candidateRisk}`}>{candidateRiskLabel(part.candidateRisk)}</em>}{part.decision && <em className={`catalog-candidate-decision ${part.decision.status}`}>호환 기준 / {part.decision.label}</em>}</span>
+      <span className="catalog-part-card-copy"><strong>{part.name}</strong>{catalogSubtitleFor(part) && <small>{catalogSubtitleFor(part)}</small>}<span className="catalog-part-card-specs">{catalogKeySpecsFor(part).length > 0 ? catalogKeySpecsFor(part).map((value) => <b key={value}>{value}</b>) : "주요 사양 정보 없음"}</span>{part.delistedAt && <em className="catalog-delisted-badge" data-testid={`catalog-delisted-${part.id}`}>판매 중단</em>}{part.candidateRisk && <em className={`catalog-candidate-risk ${part.candidateRisk}`}>{candidateRiskLabel(part.candidateRisk)}</em>}{part.decision && <em className={`catalog-candidate-decision ${part.decision.status}`}>호환 기준 / {part.decision.label}</em>}</span>
       <span className="catalog-part-card-price">{priceLabel(part.priceWon)}{priceEvidence !== "unknown" && <small className={`catalog-detail-price-evidence ${priceEvidence}`} data-testid={`catalog-price-evidence-${part.id}`}>{catalogPriceEvidenceLabelFor(part)}</small>}</span>
     </button>
     <div className="catalog-part-card-actions">{sourceUrl && <a href={sourceUrl} target="_blank" rel="noreferrer" aria-label={`${part.name} 상품 페이지 보기`}>상품 페이지 <FiExternalLink /></a>}{showCompare && <button className={compareSelected ? "button button-small catalog-part-compare selected" : "button button-small catalog-part-compare"} type="button" aria-pressed={compareSelected} data-testid={`catalog-compare-${part.id}`} onClick={onToggleCompare}>{compareSelected ? <><FiCheck /> 비교 중</> : <><FiLayers /> 비교</>}</button>}<button className="button button-small catalog-part-add" type="button" onClick={onAdd} disabled={selected || blocked || priceMissing || Boolean(part.delistedAt)}>{part.delistedAt ? "판매 중단 / 추가할 수 없어요" : blocked ? "호환 불가 / 적용할 수 없어요" : selected ? <><FiCheck /> 현재 선택</> : priceMissing ? "가격 없음 / 추가할 수 없어요" : <><FiPlus /> 견적에 추가</>}</button></div>

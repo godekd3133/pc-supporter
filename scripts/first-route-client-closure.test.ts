@@ -170,10 +170,16 @@ describe("first-route client asset closure", () => {
       css: { bytes: 0, gzipBytes: 0 },
       total: { bytes: 1, gzipBytes: 225_001 }
     })).toThrow("first-route static JS gzip bytes exceeds 225000 bytes");
+    // 첫 화면 CSS는 홈에서 맞을 수 있는 규칙만 남긴 축약본이다(build-tools/split-entry-css.ts).
     expect(() => assertFirstRouteBudget({
-      javascript: { bytes: 779_448, gzipBytes: 206_700 },
-      css: { bytes: 925_757, gzipBytes: 127_509 },
-      total: { bytes: 1_705_205, gzipBytes: 334_209 }
+      javascript: { bytes: 1, gzipBytes: 1 },
+      css: { bytes: 300_001, gzipBytes: 1 },
+      total: { bytes: 300_002, gzipBytes: 2 }
+    })).toThrow("first-route CSS bytes exceeds 300000 bytes");
+    expect(() => assertFirstRouteBudget({
+      javascript: { bytes: 715_006, gzipBytes: 222_300 },
+      css: { bytes: 139_660, gzipBytes: 26_561 },
+      total: { bytes: 854_666, gzipBytes: 248_861 }
     })).not.toThrow();
   });
 
