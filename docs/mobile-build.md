@@ -65,51 +65,35 @@ VITE_API_BASE_URL=https://api.example.com npm run mobile:android:aab
 
 결과물은 `android/app/build/outputs/bundle/release/app-release.aab`이며 keystore가 없는 로컬 검증용 unsigned AAB입니다. Play Console에 업로드하려면 별도의 release keystore와 서명 설정이 필요합니다.
 
-## KBO Fans와 같은 Lightsail API 배포
+## 운영 API 배포 (Oracle Always Free `apps-micro`)
 
-KBO Fans가 운영 중인 Lightsail static IP `3.39.79.1`과 기존 Caddy를 유지하면서 PC Supporter를 같은 인스턴스에 별도 서비스로 추가할 수 있습니다. PC Supporter는 `/opt/pc-supporter`, `/var/lib/pc-supporter`, `pc-supporter-api` systemd service, `4174` 내부 포트를 사용하고, 기본 HTTPS host는 `pc-supporter.3-39-79-1.sslip.io`입니다. KBO Fans의 `8000` 포트와 `/opt/kbo-fans` 및 기존 Caddy site block은 덮어쓰지 않습니다.
+운영 서버는 2026-11-30부터 Oracle Cloud Always Free E2.1.Micro `apps-micro`(`129.225.138.241`, RAM 1GB + swap 2GB)이며 KBO Fans와 같은 호스트를 씁니다. 공개 HTTPS 주소는 `https://pc-supporter.129-225-138-241.sslip.io`입니다. 이전 운영지였던 Azure VM은 Azure for Students 구독이 비활성(읽기 전용)이 되어 더 쓰지 않으며, AWS Lightsail(`3.39.79.1`)은 예전 주소 `pc-supporter.3-39-79-1.sslip.io`를 새 서버로 넘기는 프록시로만 남아 있다가 새 앱 빌드가 배포되면 삭제할 예정입니다.
 
-인스턴스 접속과 배포의 기본 경로는 **영구 SSH 키**이며 AWS 세션은 필요하지 않습니다. 로컬 `~/.ssh/config`에 `Host pc-supporter`(`3.39.79.1`, user `ubuntu`, `~/.ssh/pc-supporter-deploy`)가 등록돼 있어 운영 확인은 `ssh pc-supporter`로 바로 접속할 수 있습니다. 배포 스크립트도 `~/.ssh/pc-supporter-deploy`가 존재하면 자동으로 그 키를 사용합니다. 배포 consumer가 요구하는 현재 production web build를 `dist/`에 생성합니다. native `build:mobile`의 `dist-mobile/`은 Capacitor용이므로 Lightsail web deployment input으로 사용하지 않습니다.
+PC Supporter는 `/opt/pc-supporter`(`shared/node_modules`, `releases/`, `current`), `/etc/pc-supporter/backend.env`·`migration.env`, `/var/lib/pc-supporter`, systemd `pc-supporter-api`·`pc-supporter-worker`, 내부 포트 `4174`, 로컬 PostgreSQL 16 DB `pcsupporter`를 사용합니다. KBO Fans의 `8000` 포트, `/opt/kbo-fans`, Caddy site block은 건드리지 않습니다.
+
+서버 메모리가 작으므로 **빌드는 로컬(또는 CI 러너)에서** 하고 결과 bundle만 올립니다. 서버는 `package-lock.json` 해시가 바뀐 경우에만 `shared/node_modules`를 다시 설치합니다. 접속은 영구 SSH 키(`~/.ssh/pc-supporter-deploy`, 배포 스크립트 기본값) 또는 `~/.ssh/config`의 `Host apps-oracle`(`~/.ssh/oracle-a1`)를 씁니다. native `build:mobile`의 `dist-mobile/`은 Capacitor용이므로 서버 배포 입력으로 쓰지 않습니다.
 
 ```bash
 npm run build
-./scripts/lightsail-deploy.sh \
-  --host ubuntu@3.39.79.1 \
-  --domain pc-supporter.3-39-79-1.sslip.io
+./scripts/server-deploy.sh --preserve-env
 ```
 
-영구 키를 사용할 수 없는 **비상용 경로**로만 AWS CLI 임시 SSH access key/certificate를 사용합니다. `default` 프로필은 IAM 사용자 `pc-supporter-lightsail-ops`의 정적 access key를 쓰므로 `aws login` 세션 갱신 없이 동작합니다.
+기본값은 `--host ubuntu@129.225.138.241 --domain pc-supporter.129-225-138-241.sslip.io`입니다. 첫 배포에서 `--env-file`을 생략하면 원격 `/etc/pc-supporter/backend.env`에 관리자 비밀번호와 세션 secret을 생성하고 값을 출력하지 않습니다. 이후에는 remote env를 보존하는 `--preserve-env` 배포만 사용합니다.
 
-```bash
-aws lightsail get-instance-access-details \
-  --instance-name kbo-fans-api-lightsail \
-  --protocol ssh \
-  --region ap-northeast-2
-# 반환된 privateKey는 /tmp/pc-supporter-lightsail-key,
-# certKey는 /tmp/pc-supporter-lightsail-key-cert.pub로 저장
-```
+Caddyfile은 KBO Fans와 공유하므로 배포 스크립트는 **절대 Caddyfile 전체를 다시 쓰지 않습니다.** Caddy가 이미 `--domain`을 서비스하면(현재 서버처럼 Caddyfile에 pc-supporter 블록이 있으면) Caddy 설정을 그대로 두고, 없을 때만 `/etc/caddy/sites/pc-supporter.caddy`를 만들고 Caddyfile에 `import /etc/caddy/sites/*.caddy` 한 줄을 덧붙입니다. 어느 경우든 `caddy validate`를 통과해야 reload하며, 실패하면 백업한 Caddyfile을 되돌립니다.
 
-첫 배포에서 `--env-file`을 생략하면 원격 `/etc/pc-supporter/backend.env`에 관리자 비밀번호와 세션 secret을 생성하고 값을 출력하지 않습니다. 이후에는 remote env를 보존하는 배포만 사용합니다.
-
-```bash
-./scripts/lightsail-deploy.sh \
-  --host ubuntu@3.39.79.1 \
-  --domain pc-supporter.3-39-79-1.sslip.io \
-  --preserve-env
-```
-
-배포 스크립트는 production admin 인증값이 없으면 public deployment를 거부하고, Caddy 설정을 먼저 백업한 뒤 별도 site block만 추가합니다. 첫 기동에서 `tsx`가 저사양 Lightsail 인스턴스의 cold compile에 시간을 사용할 수 있으므로 내부 `/api/health`는 기본 240초 동안 systemd 상태와 함께 반복 확인합니다. `PC_SUPPORTER_INTERNAL_HEALTH_TIMEOUT_SECONDS`로 이 대기 시간을 조정할 수 있습니다. 외부 `/api/health`는 `https://localhost` native origin을 함께 보내 CORS header까지 확인한 뒤 성공으로 종료합니다. SSH가 `Permission denied (publickey)`이면 bundle dry-run까지만 수행하고 배포 성공으로 기록하지 않습니다. 영구 키를 못 쓰는 경우에만 `aws lightsail get-instance-access-details` 임시 인증서 경로를 사용하고, 그때의 임시 크레덴셜 유효기간(~13분) 주의점은 `context.md`를 참고합니다.
+배포 스크립트는 production admin 인증값이 없으면 public deployment를 거부합니다. 첫 기동의 cold start를 고려해 내부 `/api/health`는 기본 240초 동안 systemd 상태와 함께 반복 확인합니다(`PC_SUPPORTER_INTERNAL_HEALTH_TIMEOUT_SECONDS`로 조정). 외부 `/api/health`는 `https://localhost` native origin을 함께 보내 CORS header까지 확인한 뒤 성공으로 종료합니다. SSH가 `Permission denied (publickey)`이면 `--dry-run`으로 bundle 검사까지만 하고 배포 성공으로 기록하지 않습니다.
 
 ### main push 자동 배포
 
-`main`에 push하면 `.github/workflows/ci.yml`의 `deploy` job이 `verify`, `browser-smoke`, `container-smoke`를 모두 통과한 뒤 `ubuntu-24.04` runner에서 위 스크립트를 `--preserve-env`로 실행합니다. 배포용 SSH private key는 repo secret `LIGHTSAIL_DEPLOY_SSH_KEY`(전용 ed25519 키, `ubuntu`의 `authorized_keys`에 등록됨)를 사용하고, 호스트 키는 워크플로우에 고정합니다. 배포를 건너뛰려면 PR에만 커밋하거나 `main` 외 브랜치에 push합니다.
+`main`에 push하면 `.github/workflows/ci.yml`의 `deploy` job이 `verify`, `browser-smoke`, `container-smoke`를 모두 통과한 뒤 self-hosted `personal-mac` 러너에서 `npm run build:assets` 후 위 스크립트를 `--preserve-env`로 실행합니다. 배포 키는 러너 사용자의 `~/.ssh/pc-supporter-deploy`에만 두고 GitHub secret으로 올리지 않으며, host key는 러너의 `known_hosts`로 엄격 검증합니다. 마지막으로 공개 주소가 이번 빌드의 `index-*.js`를 내보내는지 확인합니다. 배포를 건너뛰려면 PR에만 커밋하거나 `main` 외 브랜치에 push합니다.
 
 ## iOS Simulator와 archive
 
 Simulator 검증은 Xcode에서 `ios/App/App.xcodeproj`의 `App` scheme을 열어 실행합니다. CLI에서 web assets를 먼저 갱신한 뒤 `xcodebuild`로 simulator build를 실행할 수 있습니다. 실제 기기용 archive는 Apple Developer Team ID와 자동 서명이 필요합니다.
 
 ```bash
-VITE_API_BASE_URL=https://api.example.com \
+VITE_API_BASE_URL=https://pc-supporter.129-225-138-241.sslip.io \
 APPLE_TEAM_ID=XXXXXXXXXX \
 npm run mobile:ios:archive
 ```

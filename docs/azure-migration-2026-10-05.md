@@ -1,5 +1,7 @@
 # PC Supporter Azure 학생 크레딧 이전
 
+> **과거 기록(2026-11-30 갱신):** Azure for Students 구독이 비활성(읽기 전용)이 되어 이 VM은 더 쓰지 않습니다. 운영은 Oracle Always Free `apps-micro`(`https://pc-supporter.129-225-138-241.sslip.io`)로 옮겼고, 배포 절차는 `docs/mobile-build.md`의 "운영 API 배포"를 따릅니다. 배포 스크립트 이름도 `lightsail-deploy.sh` → `server-deploy.sh`로 바뀌었습니다.
+
 PC Supporter 코드·운영 데이터는 Azure for Students의 전용 VM으로 이전했습니다. 실제 배포 릴리스는 `20261005152751`, 엔진은 `2.60.0`입니다. 실행 소스는 커밋 `3960d1b206ecf6445dac1b5ed869ee1cb3b24255`와 파일 해시로 연결해 검증했습니다. 기존 공개 주소의 연결 전환·VM 복구·재부팅 후 운영 검사를 완료했습니다. 최종 확인 시각은 **2026-10-06 12:52:58 KST**입니다. 아래에 실제 결과와 이전 실패 이력을 함께 기록합니다. 절차 문서 작성, 설치 검사, 실제 서버 실행과 브라우저 검증은 서로 구분합니다.
 
 ## 범위와 비용 경계
@@ -51,8 +53,8 @@ macOS 작업 트리에서 웹 빌드와 배포 bundle을 검증한 뒤 새 Azure
 
 ```bash
 npm run build
-bash scripts/lightsail-deploy.sh --dry-run
-bash scripts/lightsail-deploy.sh \
+bash scripts/server-deploy.sh --dry-run
+bash scripts/server-deploy.sh \
   --host azureadmin@AZURE_HOST \
   --ssh-key /PRIVATE/PATH/azure-ssh-key \
   --domain AZURE_HTTPS_DOMAIN \

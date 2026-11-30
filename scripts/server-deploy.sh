@@ -3,7 +3,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SSH_TARGET="${PC_SUPPORTER_SSH_TARGET:-ubuntu@3.39.79.1}"
+SSH_TARGET="${PC_SUPPORTER_SSH_TARGET:-ubuntu@129.225.138.241}"
 SSH_KEY="${PC_SUPPORTER_SSH_KEY:-}"
 if [[ -z "$SSH_KEY" && -f "$HOME/.ssh/pc-supporter-deploy" ]]; then
   SSH_KEY="$HOME/.ssh/pc-supporter-deploy"
@@ -12,8 +12,8 @@ SSH_CERTIFICATE="${PC_SUPPORTER_SSH_CERTIFICATE:-}"
 SSH_KNOWN_HOSTS="${PC_SUPPORTER_SSH_KNOWN_HOSTS:-}"
 ENV_FILE=""
 MIGRATION_ENV_FILE=""
-DOMAIN="${PC_SUPPORTER_API_DOMAIN:-pc-supporter.3-39-79-1.sslip.io}"
-REMOTE_TMP="${PC_SUPPORTER_REMOTE_TMP:-/tmp/pc-supporter-lightsail}"
+DOMAIN="${PC_SUPPORTER_API_DOMAIN:-pc-supporter.129-225-138-241.sslip.io}"
+REMOTE_TMP="${PC_SUPPORTER_REMOTE_TMP:-/tmp/pc-supporter-deploy-stage}"
 APP_DIR="${PC_SUPPORTER_REMOTE_APP_DIR:-/opt/pc-supporter}"
 INTERNAL_HEALTH_TIMEOUT_SECONDS="${PC_SUPPORTER_INTERNAL_HEALTH_TIMEOUT_SECONDS:-240}"
 SERVICE_NAME="pc-supporter-api"
@@ -25,23 +25,22 @@ RELEASE_ID="$(date -u +%Y%m%d%H%M%S)"
 usage() {
   cat <<'EOF'
 Usage:
-  ./scripts/lightsail-deploy.sh \
-    --host ubuntu@<lightsail-ip-or-host> \
+  ./scripts/server-deploy.sh \
+    --host ubuntu@<server-ip-or-host> \
     --domain pc-supporter.<ip-with-dashes>.sslip.io
 
 Options:
-  --host                 SSH target. Default: ubuntu@3.39.79.1.
+  --host                 SSH target. Default: ubuntu@129.225.138.241
+                         (Oracle Always Free apps-micro, shared with KBO Fans).
   --ssh-key              SSH private key path. Default: ~/.ssh/pc-supporter-deploy
                          when that permanent key exists.
-  --ssh-certificate      Emergency-only OpenSSH certificate path minted via the
-                         pc-supporter AWS IAM profile (aws lightsail
-                         get-instance-access-details). Not used by default.
+  --ssh-certificate      Optional OpenSSH user certificate path. Not used by default.
   --env-file             Production backend env file. The first deployment can
                          omit this; the remote host then generates admin auth
                          secrets without printing them. It is loaded by API/worker.
   --migration-env-file   Root-only PostgreSQL owner credentials plus runtime-role
                          bootstrap inputs. It is never loaded by API/worker.
-  --domain               HTTPS host. Default: pc-supporter.3-39-79-1.sslip.io.
+  --domain               HTTPS host. Default: pc-supporter.129-225-138-241.sslip.io.
   --remote-tmp           Remote temporary upload directory.
   --app-dir              Remote application directory.
   PC_SUPPORTER_INTERNAL_HEALTH_TIMEOUT_SECONDS
@@ -49,7 +48,12 @@ Options:
   PC_SUPPORTER_SSH_KNOWN_HOSTS
                          Optional verified host-key file for this deployment.
   --preserve-env         Keep the existing remote /etc/pc-supporter/backend.env.
-  --dry-run              Create and inspect the bundle without SSH or AWS writes.
+  --dry-run              Create and inspect the bundle without SSH or remote writes.
+
+Caddy: the host Caddyfile is shared with other sites (KBO Fans) and is never
+rewritten. If Caddy already serves --domain, it is left untouched. Otherwise
+only /etc/caddy/sites/pc-supporter.caddy is written and, when missing, a single
+`import /etc/caddy/sites/*.caddy` line is appended to /etc/caddy/Caddyfile.
 EOF
 }
 
@@ -287,6 +291,8 @@ API_UNIT_PREVIOUS_EXISTS=false
 WORKER_UNIT_PREVIOUS_EXISTS=false
 RELEASE_SWITCHED=false
 CADDY_CONFIG_CHANGED=false
+CADDY_SITE_CREATED=false
+CADDY_SITE_PATH=/etc/caddy/sites/pc-supporter.caddy
 
 rollback_failed_deployment() {
   local deploy_exit_status=$?
@@ -308,6 +314,8 @@ rollback_failed_deployment() {
   fi
   if [[ "$CADDY_CONFIG_CHANGED" == "true" && -f "$CADDY_BACKUP_PATH" ]]; then
     sudo cp -p "$CADDY_BACKUP_PATH" /etc/caddy/Caddyfile || true
+    if [[ "$CADDY_SITE_CREATED" == "true" ]]; then sudo rm -f "$CADDY_SITE_PATH" || true; fi
+    sudo systemctl reload caddy || true
   fi
   if [[ "$RELEASE_SWITCHED" == "true" ]]; then
     if [[ "$API_UNIT_PREVIOUS_EXISTS" == "true" ]]; then
@@ -566,22 +574,33 @@ SERVICE
 fi
 
 if ! command -v caddy >/dev/null 2>&1; then
-  echo "Caddy is not installed on the KBO Lightsail host; refusing to replace its HTTPS setup." >&2
+  echo "Caddy is not installed on the shared host; refusing to replace its HTTPS setup." >&2
   exit 1
 fi
 
-if ! sudo grep -Fq "# pc-supporter-managed" /etc/caddy/Caddyfile; then
+# The Caddyfile is shared with other sites (KBO Fans). Never rewrite it: leave
+# Caddy alone when it already serves $DOMAIN, otherwise manage only our own
+# site file and, if needed, append one import line.
+CADDY_SITE_DIR="$(dirname "$CADDY_SITE_PATH")"
+caddy_adapted_config="$(sudo caddy adapt --config /etc/caddy/Caddyfile 2>/dev/null || true)"
+if [[ "$caddy_adapted_config" == *"\"$DOMAIN\""* ]]; then
+  echo "Caddy already serves $DOMAIN; leaving the shared Caddy configuration untouched."
+else
   sudo cp -p /etc/caddy/Caddyfile "$CADDY_BACKUP_PATH"
+  CADDY_CONFIG_CHANGED=true
   cat > "$REMOTE_TMP/pc-supporter.caddy" <<CADDY
-
 # pc-supporter-managed
 $DOMAIN {
   encode gzip
   reverse_proxy 127.0.0.1:4174
 }
 CADDY
-  CADDY_CONFIG_CHANGED=true
-  sudo tee -a /etc/caddy/Caddyfile < "$REMOTE_TMP/pc-supporter.caddy" >/dev/null
+  sudo install -d -o root -g root -m 0755 "$CADDY_SITE_DIR"
+  sudo install -o root -g root -m 0644 "$REMOTE_TMP/pc-supporter.caddy" "$CADDY_SITE_PATH"
+  CADDY_SITE_CREATED=true
+  if ! sudo grep -Eq '^[[:space:]]*import[[:space:]]+(/etc/caddy/)?sites/\*\.caddy[[:space:]]*$' /etc/caddy/Caddyfile; then
+    printf '\nimport %s/*.caddy\n' "$CADDY_SITE_DIR" | sudo tee -a /etc/caddy/Caddyfile >/dev/null
+  fi
 fi
 
 sudo caddy validate --config /etc/caddy/Caddyfile

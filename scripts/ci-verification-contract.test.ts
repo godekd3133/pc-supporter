@@ -293,8 +293,8 @@ describe("CI verification contracts", () => {
     expect(bootstrap).not.toContain("DATABASE_URL:");
   });
 
-  it("keeps Lightsail PostgreSQL uploads private and blocks startup until the runtime URL passes", async () => {
-    const deploy = await readFile(resolve(projectRoot, "scripts/lightsail-deploy.sh"), "utf8");
+  it("keeps server PostgreSQL uploads private and blocks startup until the runtime URL passes", async () => {
+    const deploy = await readFile(resolve(projectRoot, "scripts/server-deploy.sh"), "utf8");
 
     expect(deploy).toContain('REMOTE_STAGE="$REMOTE_TMP/$(basename "$TMP_DIR")"');
     expect(deploy).toContain("test ! -L '$REMOTE_TMP'");
@@ -315,5 +315,26 @@ describe("CI verification contracts", () => {
     expect(bootstrap).toBeGreaterThan(migration);
     expect(runtimeSmoke).toBeGreaterThan(bootstrap);
     expect(apiRestart).toBeGreaterThan(runtimeSmoke);
+  });
+
+  it("never rewrites the Caddyfile shared with other sites on the production host", async () => {
+    const deploy = await readFile(resolve(projectRoot, "scripts/server-deploy.sh"), "utf8");
+
+    expect(deploy).toContain("CADDY_SITE_PATH=/etc/caddy/sites/pc-supporter.caddy");
+    expect(deploy).toContain('caddy_adapted_config="$(sudo caddy adapt --config /etc/caddy/Caddyfile');
+    expect(deploy).toContain("sudo caddy validate --config /etc/caddy/Caddyfile");
+    // Only appends (tee -a) or restores its own backup; never truncates the shared file.
+    expect(deploy).not.toMatch(/tee\s+\/etc\/caddy\/Caddyfile/);
+    expect(deploy).not.toMatch(/[^>]>\s*\/etc\/caddy\/Caddyfile/);
+    expect(deploy).not.toMatch(/install[^\n]*\s\/etc\/caddy\/Caddyfile/);
+    const caddyfileWrites = deploy.match(/[^\n]*\/etc\/caddy\/Caddyfile[^\n]*/g) ?? [];
+    for (const line of caddyfileWrites.filter((l) => /\b(cp|mv|tee)\b/.test(l))) {
+      expect(line).toMatch(/tee -a \/etc\/caddy\/Caddyfile|cp -p \/etc\/caddy\/Caddyfile "\$CADDY_BACKUP_PATH"|cp -p "\$CADDY_BACKUP_PATH" \/etc\/caddy\/Caddyfile/);
+    }
+
+    const ci = await readFile(resolve(projectRoot, ".github/workflows/ci.yml"), "utf8");
+    expect(ci).toContain("./scripts/server-deploy.sh");
+    expect(ci).toContain("PC_SUPPORTER_API_DOMAIN: pc-supporter.129-225-138-241.sslip.io");
+    expect(ci).not.toMatch(/3-39-79-1|cloudapp\.azure\.com/);
   });
 });
