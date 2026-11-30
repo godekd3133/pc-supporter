@@ -294,13 +294,14 @@ jobs:
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [verify, browser-smoke, container-smoke]
-    # 운영은 Azure VM이다(Lightsail은 공개 주소를 Azure로 넘기는 프록시). Azure SSH는
-    # NSG AdminSSH에 등록된 IP만 허용하므로, 등록된 이 Mac 러너에서 로컬 배포 키로 올린다.
-    # 키와 고정 host key는 러너 사용자의 ~/.ssh에만 두고 GitHub secret으로 올리지 않는다.
+    # 운영은 Oracle Always Free apps-micro(KBO Fans와 같은 호스트)다. 서버는 RAM 1GB라
+    # 빌드는 러너에서 하고 결과만 올린다. 배포 키는 러너 사용자의 ~/.ssh에만 두고
+    # GitHub secret으로 올리지 않으며, host key는 러너의 known_hosts로 엄격 검증한다.
     runs-on: [self-hosted, personal-mac]
     timeout-minutes: 25
     env:
-      PC_SUPPORTER_AZURE_HOST: pc-supporter-71697d83-kc.koreacentral.cloudapp.azure.com
+      PC_SUPPORTER_SSH_TARGET: ubuntu@129.225.138.241
+      PC_SUPPORTER_API_DOMAIN: pc-supporter.129-225-138-241.sslip.io
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -318,19 +319,18 @@ jobs:
       - name: Production build
         run: npm run build:assets
 
-      - name: Deploy to Azure production VM
+      - name: Deploy to Oracle production host
         run: |
-          test -f "$HOME/.ssh/pc-supporter-azure" || { echo "::error::Missing ~/.ssh/pc-supporter-azure on the runner"; exit 1; }
-          test -f "$HOME/.ssh/pc-supporter-azure-known-hosts" || { echo "::error::Missing pinned Azure host keys on the runner"; exit 1; }
-          PC_SUPPORTER_SSH_KNOWN_HOSTS="$HOME/.ssh/pc-supporter-azure-known-hosts" ./scripts/lightsail-deploy.sh \
-            --host "azureadmin@$PC_SUPPORTER_AZURE_HOST" \
-            --domain "$PC_SUPPORTER_AZURE_HOST" \
-            --ssh-key "$HOME/.ssh/pc-supporter-azure" \
+          test -f "$HOME/.ssh/pc-supporter-deploy" || { echo "::error::Missing ~/.ssh/pc-supporter-deploy on the runner"; exit 1; }
+          ./scripts/server-deploy.sh \
+            --host "$PC_SUPPORTER_SSH_TARGET" \
+            --domain "$PC_SUPPORTER_API_DOMAIN" \
+            --ssh-key "$HOME/.ssh/pc-supporter-deploy" \
             --preserve-env
 
       - name: Check the public address serves this release
         run: |
           expected="$(grep -oE 'index-[A-Za-z0-9_-]+\.js' dist/index.html | head -1)"
-          served="$(curl -fsS https://pc-supporter.3-39-79-1.sslip.io/ | grep -oE 'index-[A-Za-z0-9_-]+\.js' | head -1)"
+          served="$(curl -fsS "https://$PC_SUPPORTER_API_DOMAIN/" | grep -oE 'index-[A-Za-z0-9_-]+\.js' | head -1)"
           echo "expected=$expected served=$served"
           test -n "$expected" && test "$expected" = "$served"

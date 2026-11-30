@@ -16,7 +16,7 @@ const maxRoundsArg = args.find((arg) => arg.startsWith("--max-rounds="));
 const maxRounds = Number(maxRoundsArg?.slice(13) || 8);
 if (!Number.isInteger(maxRounds) || maxRounds < 1 || maxRounds > 20 || args.some((arg) => !["--refresh", "--audit-only"].includes(arg) && !arg.startsWith("--output=") && !arg.startsWith("--max-rounds="))) throw new Error("Invalid procedure options");
 const base = "http://127.0.0.1:4174";
-const publicHost = "pc-supporter-71697d83-kc.koreacentral.cloudapp.azure.com";
+const publicHost = "pc-supporter.129-225-138-241.sslip.io";
 const origin = `https://${publicHost}`;
 let cookie = "";
 const report = { startedAt: new Date().toISOString(), refreshRequested: refresh, maxPriceAgeHours: 12, jobs: [], before: null, after: null };

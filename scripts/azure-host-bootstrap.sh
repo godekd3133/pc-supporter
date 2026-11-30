@@ -242,7 +242,7 @@ PG_LISTEN
     "$(node --version)" "$postgres_major" "$(caddy version | awk '{print $1}')"
   rm -rf -- "$work_dir"
   trap - EXIT
-  printf 'Next: restore only PC Supporter data, install separated private env files, then reuse lightsail-deploy.sh --host --domain.\n'
+  printf 'Next: restore only PC Supporter data, install separated private env files, then reuse server-deploy.sh --host --domain.\n'
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then main "$@"; fi

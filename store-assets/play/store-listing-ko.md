@@ -34,7 +34,7 @@ PC Supporter로 안전한 부품 조합을 완성해 보세요.
 
 ## 데이터 보안 섹션 (Play Console 양식 참고)
 - 수집하는 데이터 없음 (로그인 없이 사용 가능, 견적은 링크 공유 시에만 서버에 저장)
-- 네트워크: API 서버(pc-supporter.3-39-79-1.sslip.io)와 HTTPS 통신
+- 네트워크: API 서버(pc-supporter.129-225-138-241.sslip.io)와 HTTPS 통신
 
 ## 첨부 자산
 - icon-512.png — 스토어 아이콘
