@@ -75,7 +75,9 @@ try {
   await client.connect();
   await client.send("Page.enable");
 
-  await client.send("Page.navigate", { url: `${BASE_URL}/admin` });
+  // 스크롤 진입 애니메이션이 캡처를 비우지 않도록 모션을 줄인다.
+  await client.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  await client.send("Page.navigate", { url: `${BASE_URL}/admin/analytics` });
   await sleep(2_500);
 
   // 로그인 폼이 보이면 같은 오리진에서 직접 로그인하고 새로고침한다.
@@ -83,7 +85,7 @@ try {
   if (needsLogin) {
     const status = await client.evaluate(`fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: ${JSON.stringify(ADMIN_PASSWORD)} }) }).then((r) => r.status)`);
     console.log("login status:", status);
-    await client.send("Page.navigate", { url: `${BASE_URL}/admin` });
+    await client.send("Page.navigate", { url: `${BASE_URL}/admin/analytics` });
     await sleep(2_500);
   }
 
@@ -111,7 +113,16 @@ try {
   }
   await sleep(1_200);
 
-  const shot = await client.send("Page.captureScreenshot", { format: "png" });
+  if (process.env.PANEL_THEME === "dark") {
+    await client.evaluate(`document.documentElement.dataset.theme = "dark"`);
+    await sleep(400);
+  }
+  // sticky 탭바가 패널을 덮지 않도록 맨 위에서 잰다.
+  await client.evaluate(`window.scrollTo(0, 0)`);
+  await sleep(600);
+  // 패널 전체를 한 장으로 — 뷰포트 밖까지 잘라 담는다.
+  const rect = await client.evaluate(`(() => { const r = document.querySelector('[data-testid="admin-usage-analytics"]').getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height }; })()`);
+  const shot = await client.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { x: Math.max(0, rect.x - 12), y: Math.max(0, rect.y - 12), width: rect.width + 24, height: rect.height + 24, scale: Number(process.env.PANEL_SCALE ?? 1) } });
   await writeFile(OUT_PATH, Buffer.from(shot.data, "base64"));
   console.log(`screenshot: ${OUT_PATH}`);
 

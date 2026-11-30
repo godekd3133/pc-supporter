@@ -34,7 +34,11 @@ export const CLIENT_USAGE_EVENT_NAMES = [
   "build_compare",
   "watchlist_add",
   "price_trend_view",
-  "next_step_click"
+  "next_step_click",
+  "ai_chat_open",
+  "ai_chat_send",
+  "sample_tier_change",
+  "part_search"
 ] as const;
 export type ClientUsageEventName = (typeof CLIENT_USAGE_EVENT_NAMES)[number];
 
@@ -189,12 +193,14 @@ function propString(row: AnalyticsRow, key: string) {
   return typeof value === "string" ? value : undefined;
 }
 
-const ONBOARDING_STEP_ORDER = ["intent", "mode", "upgrade", "usecase", "games", "performance", "graphics", "works", "intensity", "spec", "budget", "summary"] as const;
+const ONBOARDING_STEP_ORDER = ["intent", "mode", "upgrade", "usecase", "gameTypes", "gamingBudget", "games", "performance", "graphics", "works", "intensity", "spec", "budget", "summary"] as const;
 const ONBOARDING_STEP_LABELS: Record<string, string> = {
   intent: "목적 선택",
   mode: "기준 선택",
   upgrade: "업그레이드 안내",
   usecase: "용도 선택",
+  gameTypes: "게임 종류",
+  gamingBudget: "해상도·예산",
   games: "게임 선택",
   performance: "목표 성능",
   graphics: "그래픽 설정",
@@ -256,6 +262,49 @@ function dayKeyOf(date: Date) {
   return date.toISOString().slice(0, 10);
 }
 
+const DAY_MS = 24 * 60 * 60 * 1_000;
+
+// UTC 월요일 기준 주 키 — 주간 리텐션 코호트에 쓴다.
+function weekKeyOf(day: string) {
+  const time = Date.parse(`${day}T00:00:00.000Z`);
+  const weekday = (new Date(time).getUTCDay() + 6) % 7;
+  return dayKeyOf(new Date(time - weekday * DAY_MS));
+}
+
+const PLATFORM_LABELS: Record<string, string> = { web: "웹", ios: "iOS 앱", android: "Android 앱", unknown: "미확인" };
+
+// 유입 채널 — UTM이 있으면 우선, 없으면 리퍼러 호스트를 묶어서 본다.
+function acquisitionSourceOf(props: Record<string, unknown> | null | undefined) {
+  const utm = typeof props?.utm_source === "string" ? props.utm_source : undefined;
+  if (utm) return utm;
+  const host = typeof props?.ref_host === "string" ? props.ref_host : undefined;
+  if (!host) return "direct";
+  if (/(^|\.)google\./.test(host)) return "google";
+  if (/(^|\.)naver\.com$/.test(host)) return "naver";
+  if (/(^|\.)daum\.net$|(^|\.)kakao\.com$/.test(host)) return "kakao/daum";
+  if (/(^|\.)youtube\.com$|youtu\.be$/.test(host)) return "youtube";
+  if (/(^|\.)bing\.com$/.test(host)) return "bing";
+  return host;
+}
+
+const ACQUISITION_SOURCE_LABELS: Record<string, string> = { direct: "직접 방문 / 앱", google: "Google", naver: "네이버", "kakao/daum": "카카오·다음", youtube: "YouTube", bing: "Bing" };
+
+// 기능별 사용률 — 방문자 중 몇 %가 해당 기능을 한 번이라도 썼는지.
+const FEATURE_ADOPTION: { key: string; label: string; events: string[] }[] = [
+  { key: "onboarding", label: "견적 설정 시작", events: ["onboarding_step", "onboarding_resume"] },
+  { key: "recommend", label: "자동 견적 생성", events: ["recommend_success"] },
+  { key: "picker", label: "부품 선택창 열기", events: ["part_picker_open"] },
+  { key: "search", label: "부품 모델 검색", events: ["part_search"] },
+  { key: "tier", label: "견적 등급 ±1 변경", events: ["sample_tier_change"] },
+  { key: "check", label: "호환성 검사", events: ["check_success"] },
+  { key: "ai_chat", label: "AI 견적 상담 열기", events: ["ai_chat_open"] },
+  { key: "ai_chat_send", label: "AI 상담 질문", events: ["ai_chat_send"] },
+  { key: "save", label: "견적 저장", events: ["build_save"] },
+  { key: "share", label: "공유 링크", events: ["share_link"] },
+  { key: "watchlist", label: "가격 추적 등록", events: ["watchlist_add"] }
+];
+const RETENTION_WEEKS = 8;
+
 export async function usageAnalyticsFor(days: number) {
   const rangeDays = Math.min(USAGE_EVENT_RETENTION_DAYS, Math.max(1, Math.floor(days)));
   const since = new Date(Date.now() - rangeDays * 24 * 60 * 60 * 1_000);
@@ -288,6 +337,11 @@ export async function usageAnalyticsFor(days: number) {
     engaged: new Set<string>()
   };
   const nextStepClickCounts = new Map<string, number>();
+  const visitorAttribution = new Map<string, { platform: string; source: string; landing: string }>();
+  const featureVisitors = new Map<string, Set<string>>(FEATURE_ADOPTION.map((feature) => [feature.key, new Set<string>()]));
+  const featureEventCounts = new Map<string, number>(FEATURE_ADOPTION.map((feature) => [feature.key, 0]));
+  const featureKeysByEvent = new Map<string, string[]>();
+  for (const feature of FEATURE_ADOPTION) for (const event of feature.events) featureKeysByEvent.set(event, [...(featureKeysByEvent.get(event) ?? []), feature.key]);
   let savedBuildOpenCount = 0;
   let buildCompareCount = 0;
   let watchlistAddCount = 0;
@@ -370,6 +424,19 @@ export async function usageAnalyticsFor(days: number) {
       nextStepClickCounts.set(step, (nextStepClickCounts.get(step) ?? 0) + 1);
     }
 
+    if (row.event === "app_open" && visitor && !visitorAttribution.has(visitor)) {
+      const platformValue = propString(row, "platform");
+      visitorAttribution.set(visitor, {
+        platform: platformValue && PLATFORM_LABELS[platformValue] ? platformValue : "unknown",
+        source: acquisitionSourceOf(row.props),
+        landing: propString(row, "landing") ?? "unknown"
+      });
+    }
+    for (const featureKey of featureKeysByEvent.get(row.event) ?? []) {
+      featureEventCounts.set(featureKey, (featureEventCounts.get(featureKey) ?? 0) + 1);
+      if (visitor) featureVisitors.get(featureKey)!.add(visitor);
+    }
+
     if (session) {
       const stats = sessionRows.get(session) ?? { events: 0, firstAt: atMs, lastAt: atMs };
       stats.events += 1;
@@ -449,6 +516,80 @@ export async function usageAnalyticsFor(days: number) {
       day30: cohort.size > 0 ? cohort.day30 / cohort.size : 0
     }));
 
+  // 주간 리텐션 매트릭스 — 첫 방문 주(W0) 이후 W1..W7에 다시 활동한 비율.
+  const weekCohortMap = new Map<string, { size: number; active: number[] }>();
+  for (const [visitor, firstDay] of visitorFirstDay) {
+    const cohortWeek = weekKeyOf(firstDay);
+    const cohort = weekCohortMap.get(cohortWeek) ?? { size: 0, active: Array.from({ length: RETENTION_WEEKS }, () => 0) };
+    cohort.size += 1;
+    const cohortTime = Date.parse(`${cohortWeek}T00:00:00.000Z`);
+    const activeWeeks = new Set<number>();
+    for (const day of visitorDays.get(visitor)!) {
+      const offset = Math.floor((Date.parse(`${weekKeyOf(day)}T00:00:00.000Z`) - cohortTime) / (7 * DAY_MS));
+      if (offset >= 0 && offset < RETENTION_WEEKS) activeWeeks.add(offset);
+    }
+    for (const offset of activeWeeks) cohort.active[offset] += 1;
+    weekCohortMap.set(cohortWeek, cohort);
+  }
+  const nowMs = Date.now();
+  const weeklyCohorts = [...weekCohortMap.entries()]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .slice(-RETENTION_WEEKS)
+    .map(([week, cohort]) => {
+      // 아직 도래하지 않은 주는 null — 0%와 구분한다.
+      const elapsedWeeks = Math.floor((nowMs - Date.parse(`${week}T00:00:00.000Z`)) / (7 * DAY_MS));
+      return {
+        week,
+        size: cohort.size,
+        rates: cohort.active.map((count, offset) => (offset > elapsedWeeks ? null : cohort.size > 0 ? count / cohort.size : 0))
+      };
+    });
+
+  // 신규/재방문 일별 분리 — 기간 내 첫 활동일이면 신규로 본다.
+  const dailyNewReturning = new Map<string, { newVisitors: number; returningVisitors: number }>();
+  for (const [visitor, days] of visitorDays) {
+    const firstDay = visitorFirstDay.get(visitor);
+    for (const day of days) {
+      const bucket = dailyNewReturning.get(day) ?? { newVisitors: 0, returningVisitors: 0 };
+      if (day === firstDay) bucket.newVisitors += 1;
+      else bucket.returningVisitors += 1;
+      dailyNewReturning.set(day, bucket);
+    }
+  }
+
+  // 활성 사용자 — 마지막 1/7/30일 고유 방문자, DAU/MAU 고착도.
+  const activeWithin = (windowDays: number) => {
+    const sinceDay = dayKeyOf(new Date(nowMs - (windowDays - 1) * DAY_MS));
+    let count = 0;
+    for (const days of visitorDays.values()) if ([...days].some((day) => day >= sinceDay)) count += 1;
+    return count;
+  };
+  const dailyVisitorCounts = [...daily.values()].map((bucket) => bucket.visitors.size);
+  const avgDau = dailyVisitorCounts.length > 0 ? dailyVisitorCounts.reduce((sum, value) => sum + value, 0) / dailyVisitorCounts.length : 0;
+  const mau = activeWithin(Math.min(30, rangeDays));
+
+  // 유입 채널/플랫폼 — 첫 app_open 기준, 채널별 저장 전환까지 함께 본다.
+  const groupAttribution = (pick: (value: { platform: string; source: string; landing: string }) => string, labels: Record<string, string>) => {
+    const groups = new Map<string, { visitors: number; savers: number; recommenders: number }>();
+    for (const [visitor, attribution] of visitorAttribution) {
+      const key = pick(attribution);
+      const group = groups.get(key) ?? { visitors: 0, savers: 0, recommenders: 0 };
+      group.visitors += 1;
+      if (saverVisitors.has(visitor)) group.savers += 1;
+      if (recommendSuccessVisitorCounts.has(visitor)) group.recommenders += 1;
+      groups.set(key, group);
+    }
+    const total = visitorAttribution.size;
+    return [...groups.entries()].sort((left, right) => right[1].visitors - left[1].visitors).slice(0, 12).map(([key, group]) => ({
+      key,
+      label: labels[key] ?? VIEW_LABELS[key] ?? key,
+      visitors: group.visitors,
+      share: total > 0 ? group.visitors / total : 0,
+      recommendRate: group.visitors > 0 ? group.recommenders / group.visitors : 0,
+      saveRate: group.visitors > 0 ? group.savers / group.visitors : 0
+    }));
+  };
+
   const sessionStats = [...sessionRows.values()];
   const completedSessions = sessionStats.length;
   const avgEventsPerSession = completedSessions > 0 ? sessionStats.reduce((sum, item) => sum + item.events, 0) / completedSessions : 0;
@@ -474,8 +615,30 @@ export async function usageAnalyticsFor(days: number) {
       day: bucket.day,
       events: bucket.events,
       visitors: bucket.visitors.size,
+      newVisitors: dailyNewReturning.get(bucket.day)?.newVisitors ?? 0,
+      returningVisitors: dailyNewReturning.get(bucket.day)?.returningVisitors ?? 0,
       sessions: bucket.sessions.size,
       appOpens: bucket.appOpens
+    })),
+    active: {
+      dau: activeWithin(1),
+      wau: activeWithin(Math.min(7, rangeDays)),
+      mau,
+      avgDau,
+      stickiness: mau > 0 ? avgDau / mau : 0
+    },
+    acquisition: {
+      attributedVisitors: visitorAttribution.size,
+      platforms: groupAttribution((value) => value.platform, PLATFORM_LABELS),
+      sources: groupAttribution((value) => value.source, ACQUISITION_SOURCE_LABELS),
+      landings: groupAttribution((value) => value.landing, { home: "홈", build: "견적 편집", start: "견적 설정", result: "결과", history: "저장 목록", shared: "공유 링크", unknown: "미확인" })
+    },
+    features: FEATURE_ADOPTION.map((feature) => ({
+      key: feature.key,
+      label: feature.label,
+      visitors: featureVisitors.get(feature.key)!.size,
+      events: featureEventCounts.get(feature.key) ?? 0,
+      adoption: visitors.size > 0 ? featureVisitors.get(feature.key)!.size / visitors.size : 0
     })),
     funnel,
     onboarding,
@@ -490,7 +653,7 @@ export async function usageAnalyticsFor(days: number) {
       count: bucket.count,
       visitors: bucket.visitors.size
     })),
-    retention: { cohorts },
+    retention: { cohorts, weekly: weeklyCohorts, weeks: RETENTION_WEEKS },
     loop: {
       saversTotal: saverVisitors.size,
       returningVisitors: [...visitorDays.values()].filter((days) => days.size >= 2).length,

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { FiMessageCircle, FiSend, FiX, FiLoader } from "react-icons/fi";
 import "./ai-chat.css";
 import { api } from "./api";
+import { trackUsageEvent } from "./usage-events";
 import type { BuildSelection } from "../shared/types";
 
 type ChatTurn = { role: "user" | "assistant"; content: string };
@@ -44,6 +45,7 @@ export function AiChatPanel({ build }: { build: BuildSelection }) {
     setInput("");
     setSending(true);
     setError(null);
+    trackUsageEvent("ai_chat_send", { turn: next.filter((turn) => turn.role === "user").length });
     try {
       const response = await api<{ reply: string }>("/api/chat", { method: "POST", body: JSON.stringify({ messages: next, build }) });
       setTurns((current) => [...current, { role: "assistant", content: response.reply }]);
@@ -54,7 +56,7 @@ export function AiChatPanel({ build }: { build: BuildSelection }) {
     }
   }
 
-  if (!open) return <button className="ai-chat-launcher" type="button" data-testid="ai-chat-open" onClick={() => setOpen(true)}><FiMessageCircle aria-hidden="true" /> AI 견적 상담</button>;
+  if (!open) return <button className="ai-chat-launcher" type="button" data-testid="ai-chat-open" onClick={() => { trackUsageEvent("ai_chat_open", { parts: Object.values(build).filter((value) => Boolean(value && typeof value === "object" && "partId" in value)).length }); setOpen(true); }}><FiMessageCircle aria-hidden="true" /> AI 견적 상담</button>;
 
   return <section className="ai-chat-panel" aria-label="AI 견적 상담" data-testid="ai-chat-panel">
     <header><strong><FiMessageCircle aria-hidden="true" /> AI 견적 상담</strong><button type="button" className="icon-button" aria-label="상담 창 닫기" onClick={() => setOpen(false)}><FiX /></button></header>

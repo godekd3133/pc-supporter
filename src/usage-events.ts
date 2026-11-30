@@ -24,7 +24,11 @@ export const CLIENT_USAGE_EVENT_NAMES = [
   "build_compare",
   "watchlist_add",
   "price_trend_view",
-  "next_step_click"
+  "next_step_click",
+  "ai_chat_open",
+  "ai_chat_send",
+  "sample_tier_change",
+  "part_search"
 ] as const;
 export type ClientUsageEventName = (typeof CLIENT_USAGE_EVENT_NAMES)[number];
 
@@ -130,11 +134,39 @@ function scheduleUsageEventFlush() {
   flushTimer = setTimeout(flushUsageEvents, FLUSH_INTERVAL_MS);
 }
 
+type CapacitorGlobal = { getPlatform?: () => string };
+
+// 유입 경로 — 첫 app_open에만 붙인다. 리퍼러는 호스트명만 남기고 경로/쿼리는 버린다.
+export function appOpenAttributionProps(): UsageEventProps {
+  const props: UsageEventProps = {};
+  try {
+    const capacitor = (window as unknown as { Capacitor?: CapacitorGlobal }).Capacitor;
+    const platform = capacitor?.getPlatform?.();
+    props.platform = platform === "ios" || platform === "android" ? platform : "web";
+    const pathname = window.location?.pathname ?? "/";
+    props.landing = pathname === "/" ? "home" : (pathname.split("/")[1] ?? "home").slice(0, 40);
+    const search = new URLSearchParams(window.location?.search ?? "");
+    for (const key of ["utm_source", "utm_medium", "utm_campaign"] as const) {
+      const value = search.get(key)?.trim().toLowerCase().slice(0, 60);
+      if (value) props[key] = value;
+    }
+    const referrer = typeof document !== "undefined" ? document.referrer : "";
+    if (referrer) {
+      const host = new URL(referrer).hostname.replace(/^www\./, "");
+      if (host && host !== window.location?.hostname) props.ref_host = host.slice(0, 80);
+    }
+  } catch {
+    // 유입 정보가 없어도 app_open은 기록한다
+  }
+  return props;
+}
+
 export function trackUsageEvent(name: ClientUsageEventName, props?: UsageEventProps) {
   try {
     if (name === "app_open") {
       if (safeSessionStorage.getItem(APP_OPEN_SESSION_KEY)) return;
       safeSessionStorage.setItem(APP_OPEN_SESSION_KEY, "1");
+      props = { ...appOpenAttributionProps(), ...props };
     }
     eventQueue.push({ name, at: new Date().toISOString(), path: window.location.pathname, ...(props ? { props } : {}) });
     if (eventQueue.length >= FLUSH_BATCH_SIZE || name === "app_open" || name === "onboarding_complete" || name === "build_save" || name === "share_link" || name === "watchlist_add" || name === "build_compare") flushUsageEvents();

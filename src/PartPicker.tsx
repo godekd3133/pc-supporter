@@ -20,6 +20,7 @@ import { CatalogDetailFilterPanel, catalogDetailFilterParamsFor, catalogDetailFi
 import type { CatalogDetailFilterDiagnostic, CatalogFacetOptions, CatalogFacetsResponse } from "./catalog-detail-filter";
 import { CATALOG_PICKER_CACHE_STORAGE_KEY, catalogPickerCacheSnapshotFromJson, catalogPickerCacheToJson, catalogPickerCachedFallbackFor, mergeCatalogPickerCache } from "../shared/catalog-picker-cache";
 import { CATALOG_CACHE_CHANGED_EVENT } from "../shared/catalog-cache-status";
+import { trackUsageEvent } from "./usage-events";
 import { catalogPriceEvidenceFor, catalogPriceEvidenceLabelFor } from "../shared/catalog-price-evidence";
 
 export type PickerCandidateMode = "all" | "no_blocker" | "safe" | "precision";
@@ -420,6 +421,16 @@ export function pickerShowsBrandSearch(category: PartCategory) {
 export function PartPicker({ category, quoteContext, build, partMap, profile, recommendationListingPolicy = "retail_only", gamingResolution, gamingRefreshRate, brandOptions = [], findingRuleId, findingTitle, initialCandidateMode = findingRuleId ? "safe" : "all", affectedPartIds, selected, onClose, onSelect, onToast, onShareComparison, onRevokeComparison, onPreview, onCompareScenarios, partSummary, formatWon, formatSpecValue, similarityEvidenceText, PartVisual, PartEvidence }: PartPickerProps) {
   const modalRef = useModalAccessibility({ onClose });
   const [query, setQuery] = useState("");
+  // 검색어 원문은 보내지 않는다 — 선택기를 연 동안 검색을 썼는지만 한 번 기록한다.
+  const searchTrackedRef = useRef(false);
+  useEffect(() => {
+    if (searchTrackedRef.current || query.trim().length < 2) return;
+    const timer = setTimeout(() => {
+      searchTrackedRef.current = true;
+      trackUsageEvent("part_search", { category, length: query.trim().length });
+    }, 1_200);
+    return () => clearTimeout(timer);
+  }, [category, query]);
   const [brand, setBrand] = useState("");
   const [quality, setQuality] = useState<"all" | DataQuality>("all");
   const [freshness, setFreshness] = useState<PickerFreshnessFilter>("all");

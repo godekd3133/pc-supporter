@@ -366,6 +366,69 @@ describe("usage events", () => {
     expect(analytics.loop.nextStepClicks).toEqual([{ step: "watching", label: "가격 추적하기", count: 1 }]);
   });
 
+  it("aggregates acquisition, new vs returning, weekly retention and feature adoption", async () => {
+    directory = await mkdtemp(join(tmpdir(), "pc-supporter-usage-acq-"));
+    process.env.PC_SUPPORTER_DATA_DIR = directory;
+    process.env.ADMIN_PASSWORD = "usage-acq-test-password";
+
+    const repository = await import("./repository");
+    await repository.initializePersistence();
+    await truncatePostgresTables();
+    const { clientUsageEventsFromRequest, recordClientUsageEvents, usageAnalyticsFor } = await import("./usage-events");
+
+    const dayMs = 24 * 60 * 60 * 1_000;
+    const base = Date.now() - 9 * dayMs;
+    const at = (offsetDays: number, offsetMs = 0) => new Date(base + offsetDays * dayMs + offsetMs);
+
+    // 새 기능 이벤트는 화이트리스트를 통과해야 한다.
+    const parsed = clientUsageEventsFromRequest({ visitorId: "visitor-acq-x01", events: [{ name: "ai_chat_open" }, { name: "sample_tier_change" }, { name: "part_search" }, { name: "ai_chat_send" }] });
+    expect(parsed?.events.map((event) => event.name)).toEqual(["ai_chat_open", "sample_tier_change", "part_search", "ai_chat_send"]);
+
+    // A: 네이버 유입 웹 사용자 — 생성/저장/AI 상담, 8일 뒤 재방문
+    await recordClientUsageEvents({ visitorId: "visitor-acq-a01", sessionId: "session-acq-a01", events: [
+      { name: "app_open", at: at(0), path: "/", props: { platform: "web", ref_host: "search.naver.com", landing: "home" } },
+      { name: "recommend_success", at: at(0, 1_000), path: "/build" },
+      { name: "sample_tier_change", at: at(0, 1_500), path: "/result", props: { direction: "up" } },
+      { name: "ai_chat_open", at: at(0, 2_000), path: "/result" },
+      { name: "build_save", at: at(0, 3_000), path: "/result" }
+    ] });
+    await recordClientUsageEvents({ visitorId: "visitor-acq-a01", sessionId: "session-acq-a02", events: [
+      { name: "app_open", at: at(8), path: "/", props: { platform: "web", ref_host: "search.naver.com", landing: "home" } }
+    ] });
+    // B: iOS 앱 직접 방문 — 부품 검색만
+    await recordClientUsageEvents({ visitorId: "visitor-acq-b02", sessionId: "session-acq-b02", events: [
+      { name: "app_open", at: at(0), path: "/", props: { platform: "ios", landing: "start" } },
+      { name: "part_search", at: at(0, 1_000), path: "/build", props: { category: "gpu", length: 4 } }
+    ] });
+
+    const analytics = await usageAnalyticsFor(30);
+    const platforms = Object.fromEntries(analytics.acquisition.platforms.map((row) => [row.key, row]));
+    expect(platforms.web?.visitors).toBe(1);
+    expect(platforms.web?.saveRate).toBe(1);
+    expect(platforms.ios?.label).toBe("iOS 앱");
+    const sources = Object.fromEntries(analytics.acquisition.sources.map((row) => [row.key, row.visitors]));
+    expect(sources).toEqual({ naver: 1, direct: 1 });
+
+    const firstDay = analytics.daily.find((row) => row.day === at(0).toISOString().slice(0, 10));
+    const returnDay = analytics.daily.find((row) => row.day === at(8).toISOString().slice(0, 10));
+    expect(firstDay).toMatchObject({ newVisitors: 2, returningVisitors: 0 });
+    expect(returnDay).toMatchObject({ newVisitors: 0, returningVisitors: 1 });
+
+    expect(analytics.retention.weekly.length).toBeGreaterThan(0);
+    const cohort = analytics.retention.weekly[0]!;
+    expect(cohort.size).toBe(2);
+    expect(cohort.rates[0]).toBe(1);
+    expect(cohort.rates.some((rate) => rate === 0.5)).toBe(true);
+    expect(cohort.rates[cohort.rates.length - 1]).toBeNull();
+
+    const features = Object.fromEntries(analytics.features.map((row) => [row.key, row.adoption]));
+    expect(features.ai_chat).toBe(0.5);
+    expect(features.search).toBe(0.5);
+    expect(features.tier).toBe(0.5);
+    expect(analytics.active.mau).toBe(2);
+    expect(analytics.onboarding.map((row) => row.step)).toContain("gameTypes");
+  });
+
   it("ingests client batches through POST /api/events and protects the analytics endpoint", async () => {
     directory = await mkdtemp(join(tmpdir(), "pc-supporter-usage-events-batch-"));
     process.env.PC_SUPPORTER_DATA_DIR = directory;

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { FiAlertTriangle, FiArrowDown, FiArrowUp, FiAward, FiChevronDown, FiLoader } from "react-icons/fi";
 import "./sample-build.css";
 import { api } from "./api";
+import { trackUsageEvent } from "./usage-events";
 import type { BuildSelection, CompatibilityResult, Part } from "../shared/types";
 import { SAMPLE_GPU_CLASS_LABELS, sampleLadder, type ResolvedSampleBuild, type SampleBuildsPayload } from "../shared/sample-builds";
 import { buildGamingIndex, buildTotalWon, formatPerformanceDelta, gamingIndexFor } from "./sample-part-steps";
@@ -44,7 +45,7 @@ export function SampleBuildTierPanel({ payload, context, build, partMap, busy, o
   const step = (target: ResolvedSampleBuild | undefined, direction: "down" | "up") => {
     if (!target) return <div className={`sample-tier-step ${direction} empty`}><span>{direction === "up" ? "한 등급 위" : "한 등급 아래"}</span><strong>{direction === "up" ? "가장 높은 등급이에요" : "가장 낮은 등급이에요"}</strong></div>;
     const performance = formatPerformanceDelta(currentIndex, sampleGamingIndex(target, partsById));
-    return <button type="button" className={`sample-tier-step ${direction}`} data-testid={`sample-tier-${direction}`} disabled={busy} onClick={() => onChangeSample(target.id)}>
+    return <button type="button" className={`sample-tier-step ${direction}`} data-testid={`sample-tier-${direction}`} disabled={busy} onClick={() => { trackUsageEvent("sample_tier_change", { direction, from_gpu: current.gpuClass, to_gpu: target.gpuClass }); onChangeSample(target.id); }}>
       <span>{direction === "up" ? <FiArrowUp aria-hidden="true" /> : <FiArrowDown aria-hidden="true" />} {direction === "up" ? "한 등급 위" : "한 등급 아래"} · {SAMPLE_GPU_CLASS_LABELS[target.gpuClass]}</span>
       <strong>{signedManWon(target.totalPriceWon - totalWon)}</strong>
       {performance && <em>게임 성능 {performance}</em>}

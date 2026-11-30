@@ -19,6 +19,22 @@ describe("usage-events client beacon", () => {
     vi.unstubAllGlobals();
   });
 
+  it("attaches platform, landing, UTM and referrer host to app_open only", async () => {
+    vi.stubGlobal("window", {
+      location: { pathname: "/start", search: "?utm_source=Naver&utm_medium=cpc&q=secret", hostname: "pc.example" },
+      addEventListener: () => undefined,
+      Capacitor: { getPlatform: () => "android" }
+    });
+    vi.stubGlobal("document", { referrer: "https://www.youtube.com/watch?v=abc", addEventListener: () => undefined, visibilityState: "visible" });
+    vi.stubGlobal("fetch", vi.fn(async () => ({ status: 204 })));
+    const { trackUsageEvent } = await import("./usage-events");
+
+    trackUsageEvent("app_open");
+    await vi.waitFor(() => expect((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(0));
+    const props = postedBatches()[0]!.events[0]!.props;
+    expect(props).toEqual({ platform: "android", landing: "start", utm_source: "naver", utm_medium: "cpc", ref_host: "youtube.com" });
+  });
+
   it("flushes an immediate app_open batch with anonymous visitor/session ids", async () => {
     stubBrowser();
     const { trackUsageEvent } = await import("./usage-events");
